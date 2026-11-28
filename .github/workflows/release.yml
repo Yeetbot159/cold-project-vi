@@ -154,9 +154,10 @@ jobs:
             }
             if ($buttons.Count -gt 0) {
               $body = [ordered]@{ text = $text; buttons = @($buttons) } | ConvertTo-Json -Depth 4
-              $r = Invoke-RestMethod -Method Post -Uri "$signer/v1/announce" -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
+              try { $r = Invoke-RestMethod -Method Post -Uri "$signer/v1/announce" -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) } catch { $r = $null; "::warning::The announcement was not posted (the release is published): $($_.ErrorDetails.Message)" }
             } else {
-              $r = Invoke-RestMethod -Method Post -Uri "$signer/v1/announce" -Headers @{ Authorization = "Bearer $token" } -ContentType 'text/plain; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($text))
+              try { $r = Invoke-RestMethod -Method Post -Uri "$signer/v1/announce" -Headers @{ Authorization = "Bearer $token" } -ContentType 'text/plain; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($text)) } catch { $r = $null; "::warning::The announcement was not posted (the release is published): $($_.ErrorDetails.Message)" }
             }
+            # (A webhook the channel no longer has answers 404: the signer's DISCORD_WEBHOOK must be set again.)
             "Announcement posted: $($r.posted) (buttons: $($buttons.Count))"
           }

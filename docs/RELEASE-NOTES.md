@@ -1,4 +1,6 @@
-Julia's Launcher 0.3.28: every preset brought up to date (about 4x the FPS on Ultra Low, textures that load whole), and problem marks in the game.
+Julia's Launcher 0.3.29: updates from both the project's repositories, and everything in 0.3.28: every preset brought up to date (about 4x the FPS on Ultra Low, textures that load whole), and problem marks in the game.
+
+- The launcher looks for updates in felicienradio's and edupode's releases and installs the newer signed one (felicienradio's releases stop at an error since 0.3.26).
 
 - Every preset brought up to date. Two old settings held the weak presets back: the game's buffers kept off the graphics card (the card then waited for the bus 20-210 ms a frame) and texture levels made on demand (thousands of textures left half loaded for minutes, dark or blurry). On an RTX 5070 Ti laptop, Ultra Low went from 7.3 to 28.7 FPS, its slowest frames from 6.9 to 24.2 FPS, with every texture whole and 1.8 GB less video memory. Now every preset keeps the game's buffers from 64 KB up on the card (1536 MB; 1024 on 6 GB cards or less, 2048 on 11 GB and more) and whole textures.
 - Saw a problem while playing? Press its number (Numpad 1-9, or Alt + 1-9): 1 something drawn wrong, 2 textures, 3 low FPS near people, 4 stutter, 5 low FPS driving or flying, 6 sound, 7 controls, 8 stuck or a mission that fails, 9 anything else. A beep, and under the FPS a green RECORDED: the moment goes into the game's log with its numbers, and the reports show the worst places. The engine also notes stutters and FPS drops by itself.

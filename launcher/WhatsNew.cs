@@ -19,6 +19,9 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.29",
+            "  •  Updates come from both the project's repositories (felicienradio's and edupode's), the newer signed one.",
+            "",
             "IN 0.3.28",
             "  •  Every preset brought up to date: about 4x the FPS on Ultra Low (7 to 28 on the same PC), textures that load whole, less video memory and RAM.",
             "  •  Mark a problem while playing: Numpad 1-9 (or Alt + 1-9). Under the FPS, a green RECORDED says it went into the game's log.",
@@ -151,6 +154,9 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.29",
+            "  •  Os updates vem dos dois repositorios do projeto (o do felicienradio e o do edupode), o mais novo assinado.",
+            "",
             "NA 0.3.28",
             "  •  Todos os presets atualizados: cerca de 4x os FPS no Ultra baixo (7 para 28 no mesmo PC), texturas que carregam inteiras, menos VRAM e RAM.",
             "  •  Marca um problema enquanto jogas: teclado numerico 1-9 (ou Alt + 1-9). Por baixo dos FPS, um RECORDED verde diz que ficou no log do jogo.",
@@ -283,6 +289,9 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.29",
+            "  •  Les mises à jour viennent des deux dépôts du projet (celui de felicienradio et celui d'edupode), la plus récente signée.",
+            "",
             "DANS LA 0.3.28",
             "  •  Tous les préréglages mis à jour : environ 4x les FPS en Ultra bas (7 à 28 sur le même PC), des textures chargées en entier, moins de VRAM et de RAM.",
             "  •  Marque un problème en jouant : pavé numérique 1-9 (ou Alt + 1-9). Sous les FPS, un RECORDED vert dit qu'il est dans le log du jeu.",
