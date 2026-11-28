@@ -4,6 +4,10 @@
 imagem dos presets fortes e um carregamento normal. Cada mudança entra **desligada**, é medida antes/depois e só fica
 ligada por defeito quando os relatórios dos jogadores o confirmam.
 
+**Metas (edupode, 28/11):** PCs modernos a andar pelo mundo a 22+ FPS estáveis; os mais antigos o mais perto possível
+de 20-22; e **nunca à custa das texturas** (houve uma altura com 22-26 FPS e texturas que não carregavam). Os presets
+usam só o que está medido hoje: as opções antigas que já não ajudam saem (ver "Presets modernizados").
+
 Atualizado a 28/11/2026. Fontes: os relatórios da base de dados (0.3.25: 432 sessões, 79 jogadores, lidos com
 `scripts/report-stats.py`), os logs de jogo deste PC (RTX 5070 Ti Laptop), os 82 forks públicos do
 [PortWatch](https://portwatch-vi.xyz), os PRs abertos do [Marvisak/VIctory](https://github.com/Marvisak/VIctory) e o
@@ -43,6 +47,27 @@ num PC com RAM e VRAM separadas). É aí que estão quase todos os ganhos possí
 | 0.3.26 (DLAA, aviso de jogo incompleto, seletor de línguas, logs lidos pela equipa, API da equipa, CONTRIBUTING) e 0.3.27 (definições do jogo do VIctory-Hydra nos presets fracos e como opção, Beefy PC mode, 7 línguas, `STAGING_KEPT`/`MAX_PRELUDES`, plano, `report-stats.py`) | no GitHub (ramo `edupode`, tags `v0.3.26`/`v0.3.27`), **releases bloqueadas** |
 | Remote Control da sessão de trabalho | ligado |
 
+## Presets modernizados (0.3.28)
+
+Os relatórios da 0.3.25 (≈480 jogos com log) mostraram a placa à espera 20-210 ms por frame nos presets fracos,
+contra 0-3 ms no Beefy, em placas com a mesma memória. Duas opções antigas, medidas uma a uma no RTX 5070 Ti
+portátil (Ultra Low, 480 s, últimos 150 s no mundo):
+
+| Ultra Low | FPS | 10 % mais lentos | Placa por frame | Texturas meio carregadas | VRAM | RAM |
+|---|---|---|---|---|---|---|
+| Como estava (512 MB de buffers na placa, só de 128 KB para cima, níveis a pedido) | 7,3 | 6,9 | 92 ms | 2 859 | 9,4 GB | 21,0 GB |
+| Buffers na placa (1536 MB, de 64 KB) | 28,2 | 10,7 | 0,7 ms | 2 980 | 9,2 GB | 20,6 GB |
+| Sem níveis a pedido | 7,9 | 5,9 | 81 ms | 22 | 7,6 GB | 19,1 GB |
+| **As duas (o preset novo)** | **28,7** | **24,2** | **0 ms** | **0** | | |
+
+- Os **buffers fora da placa** faziam os shaders ler pelo barramento: eram eles que tiravam os FPS.
+- Os **níveis a pedido** deixavam milhares de texturas meio carregadas durante minutos (escuras, borradas) e gastavam
+  1,8 GB de VRAM e 1,9 GB de RAM a mais.
+- Regras para todos os presets: níveis a pedido desligados; buffers do jogo de 64 KB para cima na placa; 1536 MB
+  (1024 em placas de 6 GB ou menos, 2048 nas de 11 GB ou mais).
+- A medir a seguir: em movimento (parado 27-30 fps, a andar 17-22, edupode) — o método passa a conduzir o barco nos
+  últimos 180 s.
+
 ## Bloqueios
 
 1. **Releases:** desde as 12:47 de 28/11 o passo que cria a release no repositório do felicienradio recebe
@@ -58,7 +83,7 @@ num PC com RAM e VRAM separadas). É aí que estão quase todos os ganhos possí
 
 | Problema | Dados | Primeiro passo |
 |---|---|---|
-| **Ultra baixo a 0,8 fps** medianos no mundo | 85 jogos, 34 jogadores (Beefy 13,7, PC modesto 8,6) | comparar os mesmos jogadores noutros presets; suspeitos: níveis a pedido com texturas de 512 a reentrarem, relógio de 30, `CARD_BUFFERS_MB=512` |
+| **Ultra baixo a 0,8 fps** medianos no mundo | 85 jogos, 34 jogadores (Beefy 13,7, PC modesto 8,6) | **Resolvido (0.3.28, presets modernizados abaixo)**: medido 7,3 → 28,7 fps no RTX 5070 Ti portátil |
 | **"O motor desistiu" (código 1)** sem razão | 54 jogos, 18 jogadores (11 numa RX 7900 XT) | o motor escreve a razão antes de sair |
 | `fail-fast 0xC0000409` | 14 jogos (portáteis RTX 4050/3070) | ver a pilha nos relatórios |
 | `device removed` | 39 jogos, 19 jogadores (RX 6750/6800 XT, portáteis RTX) | cruzar driver, preset e minuto; o DRED leve já existe |
@@ -73,9 +98,9 @@ comum: perder escritas do processador (geometria corrompida, "bonecos esticados"
 
 | # | Mudança | Origem | Medido por eles | Ataca |
 |---|---|---|---|---|
-| B1 | **Medido: pior, fica desligado** · `BURY_ASIDE`: objetos que esperaram por um voo libertados numa thread à parte. Aqui (RTX 5070 Ti portátil, Beefy, 300 s cada): desligado 19,2 e 22,1 fps; ligado 5,6, 19,3 e 12,0 fps, com frames de 300-500 ms (a thread liberta ~20-30 mil objetos por frame e disputa o allocator). O copy-back desce 1-2 ms, mas não compensa. Fica no código, desligado, para quem quiser medir noutro PC | Peppacodes/playablegames-peppa | **−23 ms** médio (lá); aqui **pior** | preparar |
-| B2 | `FILL_TITLE=2`: pequenos preenchimentos de constantes sem esperar pela cópia de volta (página sem escrita de shader há 600 frames) | Peppa | **−11 ms** | cópia de volta |
-| B3 | Um só lock das proteções por lote de refresh (3229 → 31 passagens por frame) | Marvisak #3585 (neonbyte1) | **−8,9 ms** a preparar, −10,5 ms no frame | cópias (30–35 ms) |
+| B1 | **Medição inconclusiva, fica desligado** · `BURY_ASIDE`: objetos que esperaram por um voo libertados numa thread à parte. A primeira medição dizia "pior" (5,6-19 fps ligado contra 19-22 desligado), mas o método estava errado: a média incluía os 2-3 minutos de carregamento, que variam de corrida para corrida, e o script carregava em Enter já no mundo. Nas corridas comparáveis (primeira de cada série) deu 19,3-20,4 fps ligado contra 19,2-22,8 desligado: igual ou quase. A medir outra vez com o método novo (480 s, só os últimos 150 s no mundo) | Peppacodes/playablegames-peppa | **−23 ms** médio (lá); aqui por confirmar | preparar |
+| B2 | **Já está no motor**, desligado: `VICTORY_FILL_TITLE=1` tem a regra do Peppa (página sem escrita de shader há 600 frames). Pequenos preenchimentos de constantes sem esperar pela cópia de volta. Primeira medição inconclusiva (mesmo problema de método que a B1); a medir outra vez | Peppa | **−11 ms** | cópia de volta |
+| B3 | **Não se aplica tal como está** · Um só lock das proteções por lote de refresh (3229 → 31 passagens por frame) | Marvisak #3585 (neonbyte1) | **−8,9 ms** a preparar, −10,5 ms no frame | cópias (30–35 ms) | O PR assenta num `watch.rs` (conjunto `changed`, `guards()`, `take_split`) que o nosso não tem: aqui o pedido ao write watch é feito uma vez à frente de cada submissão (`VICTORY_LIGHT_REFRESH`) e 5306 de 6375 refreshes por frame já sabem sem perguntar que não há nada a copiar; os outros correm em várias threads. Resta medir de quem são os 15 ms por frame (todas as threads) à espera das proteções |
 | B4 | `VICTORY_OWNER`: páginas que os shaders escreveram ficam na placa até alguém lhes tocar (87 % do que se copia de volta é reescrito pela placa antes de ser lido) | Marvisak #3677 (neonbyte1) | **−9 ms** no frame, −10 ms de cópia de volta | cópia de volta (14–18 ms) |
 | B5 | As falhas de escrita leem os bytes que guardam sem o lock das proteções | Marvisak #3754 (revive #3035) | 196,1 → 188,6 ms (**−7,5 ms**) | preparar |
 | B6 | `GetWriteWatch` em lote para páginas quentes em vez de falhas `PAGE_READONLY` | Marvisak #3615 (Texbirds) | 22× num teste sintético (3,79 → 0,17 ms por frame) | escritas do jogo |
@@ -158,6 +183,9 @@ alinhadas a 16 bytes (o `device removed` do Marvisak #3540).
 
 1. Mesma versão, placa, driver, resolução, preset e percurso; cache de shaders quente (a primeira sessão de um motor
    novo recompila e não conta).
-2. Pares A-B-A-B de 5 minutos; mediana e p5/p1 do tempo de frame, as partes do frame (preparar, cópias, cópia de
-   volta, placa), VRAM e RAM.
+2. Pares A-B-A-B de 8 minutos, contando **só os últimos 150 s**, já no mundo: o carregamento leva 2-3 minutos e varia
+   de corrida para corrida, e contá-lo fazia as corridas que entravam mais tarde parecerem mais lentas (assim se tirou a
+   conclusão errada sobre a B1). Enter só na intro e no "continuar" (até aos 200 s), nada no mundo. Mediana e os 10 %
+   mais lentos do FPS, as partes do frame (preparar, cópias, cópia de volta, placa), VRAM, RAM e as texturas deixadas
+   por carregar ou vazias (nenhuma mudança entra se as partir).
 3. Nos relatórios: `scripts/report-stats.py` antes e depois, com pelo menos 50 sessões de cada lado.

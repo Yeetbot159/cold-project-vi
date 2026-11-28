@@ -1748,6 +1748,24 @@ pub(crate) fn compile(
     Ok(bytes.to_vec())
 }
 
+/// Whether a depth plane a shader wrote through its twin is drawn into the
+/// plane right after that draw or dispatch is recorded, not when the list
+/// closes (`VICTORY_DEPTH_PLANE_NOW=1`; off by default until measured).
+///
+/// The title's tiled lighting writes one class of materials a pixel into
+/// the depth plane of a 16-bit depth-stencil texture from a compute shader,
+/// then draws its lighting rectangles against it with the test "equal", one
+/// class a draw, in the same list. Drawn only at the list's close, the plane
+/// those draws test is the one of the frame before (the memory line's "times
+/// used before the pass", about once a frame), so a pixel whose class changed
+/// since (a moving sleeve, an edge) is lit as its old class: the sky's on a
+/// character (sagouindupm/Mandy 0.3.1, the boat cutscene).
+#[cfg(windows)]
+pub(crate) fn depth_plane_now() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("VICTORY_DEPTH_PLANE_NOW").is_some_and(|v| v == "1"))
+}
+
 impl PlanePass {
     /// The root signature and pipeline for a twin of 16-bit steps (`steps`)
     /// or of floats and the depth format `format`.
@@ -7417,6 +7435,45 @@ impl HostList {
                 self.deferred().texture_backs.push(back);
             }
         }
+    }
+
+    /// A draw or dispatch that wrote depth planes' twins was just recorded
+    /// (`VICTORY_DEPTH_PLANE_NOW=1`, [`depth_plane_now`]): each such plane
+    /// is drawn from its twin here, as the list closing does
+    /// (`twins_to_depth`), and its stencil plane copied, so that the
+    /// commands after it see what the shader wrote, as on the console,
+    /// where the view and the depth target are the same memory. Returns
+    /// whether a pass was recorded: it leaves its own heap, root signature,
+    /// pipeline, depth target, viewport, scissor and topology set, and the
+    /// caller sets the title's again (`crate::draw::State::replay`).
+    /// After trustno1-coder/VIctory-NVIDIA PR #1018 (invismann, c100068f), as
+    /// sagouindupm/Mandy 0.3.1 (b9cf07349) has it.
+    pub(crate) fn planes_now(&self) -> bool {
+        if !depth_plane_now() {
+            return false;
+        }
+        let mut twins = self.twins.lock().unwrap_or_else(|e| e.into_inner());
+        let written: Vec<_> = twins
+            .values_mut()
+            .filter(|u| u.twin.plane.is_some() && (u.behind[0] == Some(true) || u.late))
+            .map(|u| {
+                let copy = u.behind[0] == Some(true);
+                u.behind[0] = Some(false);
+                u.late = false;
+                (u.depth.clone(), u.twin.clone(), copy)
+            })
+            .collect();
+        drop(twins);
+        for (depth, twin, copy) in &written {
+            if *copy {
+                self.twin_copy(depth, twin, false);
+            }
+            self.pass_plane(depth, twin);
+        }
+        if !written.is_empty() {
+            crate::resource::PLANES[3].fetch_add(written.len() as u64, Ordering::Relaxed);
+        }
+        !written.is_empty()
     }
 
     /// The draw or dispatch just prepared is recorded: the twins it writes

@@ -94,10 +94,19 @@ Le plan, en portugais : [docs/PLANO.md](docs/PLANO.md). Une image du monde prend
 préparer sur le processeur et 0 à attendre la carte : les prochaines versions s'attaquent à cela, avec des changements
 mesurés dans d'autres forks et des pull requests du VIctory d'origine, un à la fois, chacun désactivé jusqu'à ce que
 les rapports des joueurs le confirment (`scripts/report-stats.py`). Le premier a été mesuré : `VICTORY_BURY_ASIDE=1`, qui confie à un thread à lui la
-libération des objets que le relais libérait pendant l'atterrissage (B1 du plan). Ici il a empiré les choses
-(19-22 fps sans lui, 6-19 avec, et des images de 300-500 ms) : il reste désactivé ; ensuite vient la #3585.
+libération des objets que le relais libérait pendant l'atterrissage (B1 du plan). Une première mesure disait qu'il empirait
+les choses, mais elle comptait les 2-3 minutes de chargement, qui varient d'une partie à l'autre : il reste désactivé jusqu'à une nouvelle mesure.
 
-**Un problème en jouant ? Marque-le :** pavé numérique 1-9 (ou Alt + 1-9) met le moment dans le log du jeu : 1 quelque
+**0.3.28 : tous les préréglages mis à jour.** Les rapports des joueurs montraient la carte graphique en attente
+20-210 ms par image sur les préréglages légers, contre 0-3 en Beefy PC mode avec des cartes de même mémoire. Deux
+vieux réglages en étaient la cause, mesurés un par un sur un portable RTX 5070 Ti : les tampons du jeu gardés hors de
+la carte (les shaders les lisaient par le bus) et les niveaux de texture à la demande (des milliers de textures à
+moitié chargées pendant des minutes). Ultra bas passe de 7,3 à 28,7 FPS, ses images les plus lentes de 6,9 à 24,2,
+avec toutes les textures entières et 1,8 Go de VRAM en moins. Aussi dans le moteur, désactivés jusqu'à mesure, de
+sagouindupm/Mandy : `VICTORY_SECTION_MB=2` (RyanCase94, fxceless #1274), `VICTORY_GPU_RO_SKIP=1` (mikael-jarvinen,
+VIctory-NVIDIA #1014) et `VICTORY_DEPTH_PLANE_NOW=1` (invismann, VIctory-NVIDIA #1018).
+
+**Un problème en jouant ? Marque-le** (un bip, et un RECORDED vert sous les FPS) : pavé numérique 1-9 (ou Alt + 1-9) met le moment dans le log du jeu : 1 quelque
 chose de mal dessiné, 2 textures, 3 FPS bas près des gens, 4 saccades, 5 FPS bas en conduisant ou en volant, 6 son,
 7 commandes, 8 bloqué ou mission qui échoue, 9 autre chose. Le moteur note aussi tout seul les saccades et les chutes de
 FPS, et les rapports comptent tout par type (la page Commandes du lanceur liste les touches).

@@ -117,10 +117,19 @@ The plan, in Portuguese: [docs/PLANO.md](docs/PLANO.md). A world frame here take
 on the processor and 0 waiting for the card, so the next releases go after that: changes measured in other forks and
 upstream pull requests, one at a time, each off by default until the players' reports confirm it
 (`scripts/report-stats.py`). First measured: `VICTORY_BURY_ASIDE=1`, which lets a thread of its own drop the host
-objects the relay used to drop while landing (B1 in the plan). Here it made things worse (19-22 fps without it, 6-19
-with it, with 300-500 ms frames), so it stays off; next is #3585.
+objects the relay used to drop while landing (B1 in the plan). A first measurement said it made things worse, but it averaged in
+the 2-3 minutes of loading, which vary from run to run; measured again, it stays off until then.
 
-**Saw a problem while playing? Mark it:** Numpad 1-9 (or Alt + 1-9) puts the moment into the game's log: 1 something
+**0.3.28: every preset brought up to date.** The players' reports showed the graphics card waiting 20-210 ms a frame
+on the weak presets, against 0-3 on Beefy PC mode with cards of the same memory. Two old settings were the cause,
+measured one at a time on an RTX 5070 Ti laptop: the game's buffers kept off the card (the shaders read them over the
+bus) and texture levels made on demand (thousands of textures half loaded for minutes). Ultra Low went from 7.3 to 28.7
+FPS, its slowest frames from 6.9 to 24.2, with every texture whole and 1.8 GB less video memory. Also in the engine,
+off until measured, from sagouindupm/Mandy: `VICTORY_SECTION_MB=2` (RyanCase94, fxceless #1274),
+`VICTORY_GPU_RO_SKIP=1` (mikael-jarvinen, VIctory-NVIDIA #1014) and `VICTORY_DEPTH_PLANE_NOW=1` (invismann,
+VIctory-NVIDIA #1018).
+
+**Saw a problem while playing? Mark it** (a beep, and a green RECORDED under the FPS): Numpad 1-9 (or Alt + 1-9) puts the moment into the game's log: 1 something
 drawn wrong, 2 textures, 3 low FPS near people, 4 stutter, 5 low FPS driving or flying, 6 sound, 7 controls, 8 stuck or a
 mission that fails, 9 anything else. The engine also notes hitches and FPS drops by itself, and the reports count it
 all by kind (the launcher's Controls page lists the keys).

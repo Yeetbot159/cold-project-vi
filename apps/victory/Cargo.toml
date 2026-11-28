@@ -30,6 +30,8 @@ diagnostics = [
     "victory-loader/diagnostics",
     "victory-shader/diagnostics",
 ]
+# mimalloc in place of Windows' heap (victory-gpu).
+mimalloc = ["victory-hle/mimalloc"]
 
 [lints]
 workspace = true

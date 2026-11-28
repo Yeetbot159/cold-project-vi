@@ -556,6 +556,22 @@ fn fps_line_on() -> &'static AtomicBool {
     ON.get_or_init(|| AtomicBool::new(std::env::var_os("VICTORY_FPS_LINE").is_none_or(|v| v != "0")))
 }
 
+/// The corner's lines while the menu is closed: the frame rate, and under it how to mark a problem (green
+/// "RECORDED" for a few seconds after a mark, `super::marks`).
+fn corner_lines() -> Option<Vec<Line>> {
+    let fps = fps_line()?;
+    let (mark, recorded) = super::marks::corner();
+    Some(vec![
+        Line::plain(&fps, Tone::White, Tone::Black),
+        Line::plain(&mark, if recorded { Tone::Live } else { Tone::Muted }, Tone::Black),
+    ])
+}
+
+/// What the corner shows, to know when it changed.
+fn corner_key(lines: &[Line]) -> String {
+    lines.iter().map(|l| format!("{}|{:?}", l.text, l.fg.first())).collect::<Vec<_>>().join("\n")
+}
+
 /// That line: the frames rendered a second and, while frame generation shows more, those shown.
 fn fps_line() -> Option<String> {
     if !fps_line_on().load(Ordering::Relaxed) {
@@ -633,9 +649,9 @@ const fn size(scale: u32) -> (u32, u32) {
 }
 
 /// The tone of the box's pixel (`x`, `y`) of `w` by `h` (unscaled). The menu has a frame and its
-/// title bar reaches the top; a single line (the frame-rate line) has neither.
+/// title bar reaches the top; the corner's lines (on black: the frame rate and the marks line) have neither.
 fn tone_at(lines: &[Line], x: u32, y: u32, (w, h): (u32, u32)) -> Tone {
-    let boxed = lines.len() > 1;
+    let boxed = lines.first().is_some_and(|l| l.bg != Tone::Black);
     if boxed && (x == 0 || y == 0 || x + 1 == w || y + 1 == h) {
         return Tone::Border;
     }
@@ -1250,12 +1266,14 @@ impl Menu {
         if self.failed {
             return;
         }
-        // Closed: the frame-rate line in the top left corner, if it is wanted and there is a rate.
+        // Closed: the frame-rate line in the top left corner, if it is wanted and there is a rate, and under it
+        // how to mark a problem.
         let open = Self::open();
-        let line = if open { None } else { fps_line() };
-        if !open && line.is_none() {
+        let corner = if open { None } else { corner_lines() };
+        if !open && corner.is_none() {
             return;
         }
+        let line = corner.as_deref().map(corner_key);
         // Our own copies are not part of a recorded frame (the recorder is in diagnostics builds).
         #[cfg(feature = "diagnostics")]
         let _ours = crate::replay::record::unrecorded();
@@ -1270,15 +1288,18 @@ impl Menu {
             self.painted = line.clone();
             self.changed = true;
         }
-        let lines = if self.changed { Some(line.as_ref().map_or_else(|| self.rows(), |l| vec![Line::plain(l, Tone::White, Tone::Black)])) } else { None };
+        let lines = if self.changed { Some(corner.clone().unwrap_or_else(|| self.rows())) } else { None };
         let Some(buffers) = &mut self.buffers else { return };
         if let Some(lines) = lines {
             self.changed = false;
             buffers.write(&lines);
         }
-        // The whole box in the middle, or of it the first line's part in the corner.
-        let (w, h) = match &line {
-            Some(l) => ((l.len() as u32 * CELL.0 + 2 * RIM) * scale, (CELL.1 + 2 * RIM) * scale),
+        // The whole box in the middle, or of it the corner lines' part.
+        let (w, h) = match &corner {
+            Some(c) => {
+                let longest = c.iter().map(|l| l.text.len()).max().unwrap_or(0) as u32;
+                ((longest * CELL.0 + 2 * RIM) * scale, (c.len() as u32 * CELL.1 + 2 * RIM) * scale)
+            }
             None => size(scale),
         };
         let (w, h) = (w.min(width), h.min(height));

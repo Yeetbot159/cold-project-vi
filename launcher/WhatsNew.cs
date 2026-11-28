@@ -19,6 +19,11 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.28",
+            "  •  Every preset brought up to date: about 4x the FPS on Ultra Low (7 to 28 on the same PC), textures that load whole, less video memory and RAM.",
+            "  •  Mark a problem while playing: Numpad 1-9 (or Alt + 1-9). Under the FPS, a green RECORDED says it went into the game's log.",
+            "  •  The engine notes stutters and FPS drops by itself, so the reports show the worst places.",
+            "",
             "IN 0.3.27",
             "  •  More FPS on Ultra Low and Modest PC: the game's shadows and far detail made lighter (VIctory-Hydra).",
             "  •  'Lighter game detail' gives any preset the same; Advanced Tweaks has a control for each.",
@@ -146,6 +151,11 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.28",
+            "  •  Todos os presets atualizados: cerca de 4x os FPS no Ultra baixo (7 para 28 no mesmo PC), texturas que carregam inteiras, menos VRAM e RAM.",
+            "  •  Marca um problema enquanto jogas: teclado numerico 1-9 (ou Alt + 1-9). Por baixo dos FPS, um RECORDED verde diz que ficou no log do jogo.",
+            "  •  O motor anota sozinho os engasgos e as quedas de FPS, e os relatorios mostram as piores zonas.",
+            "",
             "NA 0.3.27",
             "  •  Mais FPS no Ultra baixo e no PC modesto: sombras e detalhe ao longe do jogo mais leves (VIctory-Hydra).",
             "  •  'Detalhe do jogo mais leve' da o mesmo a qualquer preset; os Ajustes avancados tem um controlo para cada.",
@@ -273,6 +283,11 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.28",
+            "  •  Tous les préréglages mis à jour : environ 4x les FPS en Ultra bas (7 à 28 sur le même PC), des textures chargées en entier, moins de VRAM et de RAM.",
+            "  •  Marque un problème en jouant : pavé numérique 1-9 (ou Alt + 1-9). Sous les FPS, un RECORDED vert dit qu'il est dans le log du jeu.",
+            "  •  Le moteur note tout seul les saccades et les chutes de FPS : les rapports montrent les pires endroits.",
+            "",
             "DANS LA 0.3.27",
             "  •  Plus de FPS en Ultra bas et PC modeste : ombres et détails lointains du jeu allégés (VIctory-Hydra).",
             "  •  « Détails du jeu plus légers » donne la même chose à tout préréglage ; Réglages avancés a un contrôle pour chacun.",

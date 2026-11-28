@@ -3,7 +3,8 @@
 //! **Marks.** A player who sees a problem presses Numpad 1-9 (or Alt+1-9, for keyboards without a numpad; the
 //! number row alone also moves the title's D-pad) while our window has the focus: a `MARK` line goes into the log
 //! with what kind of problem it is and the moment's numbers (frame rate, longest frame, video memory, RAM, minutes
-//! played), a short beep says it was taken, and the numbers panel (F3) says so for a few seconds. The launcher's
+//! played), a short beep says it was taken, and the line under the frame rate in the top corner (which otherwise
+//! says how to mark) turns green with "RECORDED" for a few seconds, as the numbers panel (F3) does. The launcher's
 //! summary and `scripts/report-stats.py` count them by kind, so the worst places of the game show from the players'
 //! own reports.
 //!
@@ -37,6 +38,8 @@ pub(super) const KINDS: [&str; 9] = [
 
 /// How long the panel shows that a mark was taken.
 const BANNER_FOR: Duration = Duration::from_secs(4);
+/// How long the line under the frame rate says it was recorded, in green, before it shows how to mark again.
+const RECORDED_FOR: Duration = Duration::from_secs(3);
 /// No hitch or drop lines before this much of the run (the start loads).
 const QUIET_START: Duration = Duration::from_secs(90);
 /// At most one hitch line in this time.
@@ -57,6 +60,8 @@ struct State {
     /// Recent frame times (ms), newest last.
     times: VecDeque<f32>,
     banner: Option<(String, Instant)>,
+    /// The last mark: its key (0-8) and when.
+    recorded: Option<(usize, Instant)>,
     /// Hitches since the last hitch line: how many, the longest, and the median of the frames before that one.
     hitches: (u32, f32, f32),
     hitch_said: Instant,
@@ -129,6 +134,7 @@ fn mark(s: &mut State, i: usize, now: Instant) {
         i + 1
     );
     s.banner = Some((format!("MARKED {}: {kind}  (IN THE LOG)", i + 1), now));
+    s.recorded = Some((i, now));
     // (Off this thread: Beep waits for the sound to end.)
     std::thread::spawn(|| {
         // SAFETY: a plain call.
@@ -175,6 +181,7 @@ pub(super) fn frame() {
         last: None,
         times: VecDeque::with_capacity(KEPT),
         banner: None,
+        recorded: None,
         hitches: (0, 0.0, 0.0),
         hitch_said: now,
         window: (0, now),
@@ -242,6 +249,16 @@ pub(super) fn banner() -> String {
     match state.as_ref().and_then(|s| s.banner.as_ref()) {
         Some((text, at)) if at.elapsed() < BANNER_FOR => text.clone(),
         _ => "MARK A PROBLEM: NUMPAD 1-9 / ALT+1-9".to_owned(),
+    }
+}
+
+/// The line under the frame rate in the top corner: how to mark a problem, or for a few seconds after a mark
+/// that it was recorded (`true`: shown in green).
+pub(super) fn corner() -> (String, bool) {
+    let state = STATE.lock().unwrap_or_else(|e| e.into_inner());
+    match state.as_ref().and_then(|s| s.recorded) {
+        Some((i, at)) if at.elapsed() < RECORDED_FOR => (format!("RECORDED: {} {}", i + 1, KINDS[i]), true),
+        _ => ("MARK A PROBLEM: NUMPAD 1-9 / ALT+1-9".to_owned(), false),
     }
 }
 

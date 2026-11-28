@@ -1,4 +1,4 @@
-﻿// Julia's Launcher: the Custom preset (Advanced Tweaks) and its profile codes. A code ("VI1-...") is the
+// Julia's Launcher: the Custom preset (Advanced Tweaks) and its profile codes. A code ("VI1-...") is the
 // profile's values, each held to the values the page offers, with a checksum: a pasted code can set
 // nothing else and runs nothing.
 using System;
@@ -283,8 +283,10 @@ namespace VIctoryLauncher
             var m = modes[k];
             p.Scale = m.Scale ?? "1.0";
             p.Fps = m.UltraLow ? 30 : 60;
-            if (m.UltraLow) { p.TextureMax = 512; p.CardBuffersMb = 512; p.RipeBlocks = 2; p.StageMb = 64; p.Guards = true; p.LevelsOnDemand = true; p.Shadows = UltraLowShadows; p.Lod = UltraLowLod; p.Cull = UltraLowCull; }
-            else if (m.Modest) { p.TextureMax = 1024; p.CardBuffersMb = 768; p.RipeBlocks = 2; p.StageMb = 128; p.Guards = true; p.LevelsOnDemand = false; p.Shadows = ModestShadows; }
+            // (As Environment2 sets them: no texture levels on demand, and not under 1024 MB of buffers on the card.)
+            int smallCard = vramGb > 6.5 ? 1536 : 1024;
+            if (m.UltraLow) { p.TextureMax = 512; p.CardBuffersMb = smallCard; p.RipeBlocks = 2; p.StageMb = 64; p.Guards = true; p.LevelsOnDemand = false; p.Shadows = UltraLowShadows; p.Lod = UltraLowLod; p.Cull = UltraLowCull; }
+            else if (m.Modest) { p.TextureMax = 1024; p.CardBuffersMb = vramGb == 0 ? 1536 : smallCard; p.RipeBlocks = 2; p.StageMb = 128; p.Guards = true; p.LevelsOnDemand = false; p.Shadows = ModestShadows; }
             else { p.TextureMax = 2048; p.CardBuffersMb = 1536; p.RipeBlocks = 4; p.StageMb = 384; p.Guards = ramGb > 0 && ramGb < 24; p.LevelsOnDemand = false; }
             return p;
         }

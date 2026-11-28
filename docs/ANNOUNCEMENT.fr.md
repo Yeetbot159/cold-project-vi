@@ -1,17 +1,12 @@
-## Julia's Launcher 0.3.27 est sortie 🚀
+## Julia's Launcher 0.3.28 est sortie 🚀
 
-**Plus de FPS**
-⚡ **Ultra bas et PC modeste vont plus vite :** les ombres et les détails lointains du jeu lui-même sont allégés avant son démarrage (de VIctory-Hydra). Tu le veux sur un autre préréglage ? Coche **Détails du jeu plus légers** dans les options de lancement.
-💪 Le **Beefy PC mode** (avant « Recommandé ») garde tous les détails du jeu.
-
-**Correctifs**
-🎯 Le jeu ne se ferme plus une seconde après le démarrage avec le DLSS en pleine résolution (DLAA) : c'était le crash le plus fréquent. Le DLAA tourne maintenant en DLSS Qualité.
-📦 **Avertissement de jeu incomplet :** le lanceur te dit ce qui manque dans ton dossier du jeu avant de jouer.
+**Plus de FPS, des textures qui chargent**
+⚡ **Tous les préréglages mis à jour.** Deux vieux réglages freinaient les préréglages légers : les tampons du jeu gardés hors de la carte graphique, et des textures chargées en partie seulement. **Ultra bas passe de 7 à 28 FPS** sur le même PC, avec toutes les textures entières et moins de VRAM et de RAM.
 
 **Nouveau**
-🌍 **7 langues :** English, Português, Français, Deutsch, Español, Italiano, Русский. Tu veux la tienne ? Voir CONTRIBUTING.md.
-🔒 Les logs des parties sont maintenant lus par edupode **et l'équipe du projet** ; si tu avais dit oui, le lanceur te redemande une fois.
+🎯 **Marque un problème en jouant :** pavé numérique 1-9 (ou Alt + 1-9). Un **RECORDED** vert sous les FPS dit qu'il est dans le log du jeu : les rapports nous montrent les pires endroits. Les touches sont sur la page Commandes du lanceur.
+📈 Le moteur note aussi tout seul les saccades et les chutes de FPS.
 
-**Installation**
-🔄 En 0.3.x : rien à faire, elle s'installe toute seule dans les 5 minutes, jeu fermé.
-📥 Nouveau ou sur un ancien launcher : télécharge **VI-Setup-0.3.27.exe** sur https://github.com/felicienradio/cold-project-vi/releases/latest et lance-le.
+**Installer**
+🔄 Sur la 0.3.x : rien à faire, elle s'installe toute seule en 5 minutes, jeu fermé.
+📥 Nouveau ou avec un ancien lanceur : télécharge **VI-Setup-0.3.28.exe** sur https://github.com/felicienradio/cold-project-vi/releases/latest et lance-le.

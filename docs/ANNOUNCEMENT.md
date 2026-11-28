@@ -1,15 +1,10 @@
 ## Julia's Launcher {tag} is out 🚀
-**More FPS**
-⚡ **Ultra Low and Modest PC run faster:** the game's own shadows and far detail are made lighter before it starts (from VIctory-Hydra). Want it on another preset? Tick **Lighter game detail** in the launch options.
-💪 **Beefy PC mode** (was "Recommended") keeps the game's full detail.
-
-**Fixes**
-🎯 No more closing a second after starting with DLSS at full resolution (DLAA): it was the most common crash. DLAA now runs as DLSS Quality.
-📦 **Incomplete game warning:** the launcher tells you what is missing from your game folder before you play.
+**More FPS, textures that load**
+⚡ **Every preset brought up to date.** Two old settings held the weak presets back: the game's buffers kept off the graphics card, and textures loaded only in part. **Ultra Low went from 7 to 28 FPS** on the same PC, with every texture whole and less video memory and RAM.
 
 **New**
-🌍 **7 languages:** English, Português, Français, Deutsch, Español, Italiano, Русский. Want yours? See CONTRIBUTING.md.
-🔒 Game logs are now read by edupode **and the project's team**; if you said yes before, the launcher asks you once more.
+🎯 **Mark a problem while playing:** Numpad 1-9 (or Alt + 1-9). A green **RECORDED** under the FPS says it went into the game's log, so the reports show us the worst places. The keys are on the launcher's Controls page.
+📈 The engine also notes stutters and FPS drops by itself.
 
 **Install**
 🔄 On 0.3.x: nothing to do, it installs itself within 5 minutes while the game is closed.

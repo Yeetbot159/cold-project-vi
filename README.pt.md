@@ -92,10 +92,19 @@ O plano: [docs/PLANO.md](docs/PLANO.md). Um frame no mundo demora aqui 104-120 m
 processador e 0 à espera da placa, por isso as próximas releases vão atrás disso: mudanças medidas noutros forks e em
 pull requests do VIctory original, uma de cada vez, cada uma desligada até os relatórios dos jogadores a confirmarem
 (`scripts/report-stats.py`). A primeira já foi medida: `VICTORY_BURY_ASIDE=1`, que passa a uma thread própria a
-libertação dos objetos que o relay libertava durante a aterragem (B1 no plano). Aqui piorou (19-22 fps sem ela, 6-19
-com ela, com frames de 300-500 ms), por isso fica desligada; a seguir vem a #3585.
+libertação dos objetos que o relay libertava durante a aterragem (B1 no plano). Uma primeira medição dizia que piorava, mas contava os 2-3
+minutos de carregamento, que variam de corrida para corrida; fica desligada até ser medida outra vez.
 
-**Viste um problema a jogar? Marca-o:** teclado numérico 1-9 (ou Alt + 1-9) põe o momento no log do jogo: 1 algo
+**0.3.28: todos os presets atualizados.** Os relatórios dos jogadores mostravam a placa gráfica à espera 20-210 ms por
+frame nos presets fracos, contra 0-3 no Beefy PC mode com placas da mesma memória. A causa eram duas definições
+antigas, medidas uma a uma num portátil RTX 5070 Ti: os buffers do jogo fora da placa (os shaders liam-nos pelo
+barramento) e os níveis de textura a pedido (milhares de texturas meio carregadas durante minutos). O Ultra baixo
+passou de 7,3 para 28,7 FPS, os frames mais lentos de 6,9 para 24,2, com todas as texturas inteiras e menos 1,8 GB de
+VRAM. Também no motor, desligadas até serem medidas, do sagouindupm/Mandy: `VICTORY_SECTION_MB=2` (RyanCase94,
+fxceless #1274), `VICTORY_GPU_RO_SKIP=1` (mikael-jarvinen, VIctory-NVIDIA #1014) e `VICTORY_DEPTH_PLANE_NOW=1`
+(invismann, VIctory-NVIDIA #1018).
+
+**Viste um problema a jogar? Marca-o** (um bip, e um RECORDED verde por baixo dos FPS): teclado numérico 1-9 (ou Alt + 1-9) põe o momento no log do jogo: 1 algo
 desenhado mal, 2 texturas, 3 FPS baixos perto de pessoas, 4 engasgos, 5 FPS baixos a conduzir ou voar, 6 som,
 7 controlos, 8 preso ou missão que falha, 9 outra coisa. O motor também anota sozinho os engasgos e as quedas de FPS,
 e os relatórios contam tudo por tipo (a página Controlos do launcher tem as teclas).

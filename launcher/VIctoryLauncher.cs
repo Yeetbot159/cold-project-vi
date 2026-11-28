@@ -2011,7 +2011,7 @@ namespace VIctoryLauncher
             set("VICTORY_LOG", "warn,victory_gpu::host=info,victory_gpu::copystat=info,victory_gpu::framegen=info");
             // The cgbj base (Play-VIctory.cmd pareto-residency) for a 12 GB card.
             set("VICTORY_DISPLAY_MODE", DisplayWidth + "x" + DisplayHeight);
-            set("VICTORY_CARD_BUFFERS_MB", "1024");
+            set("VICTORY_CARD_BUFFERS_MB", "1536");
             set("VICTORY_PIPELINE_BOOK", "1");
             set("VICTORY_RIPE_BLOCKS", "4");
             set("VICTORY_PRESSURE_FREE_MB", "1024");
@@ -2034,7 +2034,11 @@ namespace VIctoryLauncher
             set("VICTORY_THIN", "1");
             set("VICTORY_JOIN_PARTS", "8");
             set("VICTORY_UPLOAD_AHEAD", "1");
-            set("VICTORY_LEVELS_ON_DEMAND", "1");
+            // Every preset: whole textures and the game's buffers from 64 KB on the card. Levels on demand (cgbj's)
+            // left ~2,900 textures uploaded in part for minutes (dark, blurry) and cost 1.8 GB more video memory and
+            // 1.9 GB more RAM; buffers kept off the card had the card wait for the bus (Ultra Low on an RTX 5070 Ti
+            // laptop: 7.3 FPS as it was, 28.2 with the buffers on the card; measured 28/11/2026).
+            set("VICTORY_LEVELS_ON_DEMAND", "0");
             set("VICTORY_CARD_BUFFERS_MIN_KB", "64");
             // The NVIDIA fork's lighting, and the one wave64 water program that translates right.
             set("VICTORY_BVH_MISS", "1");
@@ -2066,8 +2070,11 @@ namespace VIctoryLauncher
             }
             if (m.Modest || integratedOnly || (vramGb > 0 && vramGb < 10))
             {
-                // 6-8 GB cards: less of the game's buffers on the card, smaller textures and batches.
-                set("VICTORY_CARD_BUFFERS_MB", "768");
+                // 6-8 GB cards: less of the game's buffers on the card, smaller textures and batches. Not under
+                // 1536 MB on 7-9 GB cards and 1024 on smaller ones: what stays off the card is read by the shaders
+                // across the bus, and the card stood waiting for it (0.3.25's reports, 7-9 GB cards: 768 MB had the
+                // card busy 24-49 ms a frame at 7.6-8 FPS, 1536-2048 MB 0-5 ms at 10.7-11 FPS).
+                set("VICTORY_CARD_BUFFERS_MB", vramGb > 6.5 || m.Modest && vramGb == 0 ? "1536" : "1024");
                 set("VICTORY_TEXTURE_MAX", "1024");
                 set("VICTORY_TEXTURE_STAGE_MB", "128");
                 set("VICTORY_RIPE_BLOCKS", "2");
@@ -2088,14 +2095,16 @@ namespace VIctoryLauncher
             if (m.UltraLow) GameQuality(e, UltraLowShadows, UltraLowLod, UltraLowCull, "0");
             if (m.UltraLow)
             {
-                // The least memory: 4-6 GB cards and 8-16 GB of RAM.
-                set("VICTORY_CARD_BUFFERS_MB", "512");
+                // The least memory: 4-6 GB cards and 8-16 GB of RAM. Up to 0.3.27 it also had texture levels made
+                // on demand, 512 MB of buffers on the card and none under 128 KB there: the card then waited for the
+                // bus 40-210 ms a frame, and Ultra Low ran at 0.8-5 FPS, below every other preset on the same cards
+                // (0.3.25's reports). Buffers on the card cost video memory, not RAM: off the card they take RAM.
+                set("VICTORY_CARD_BUFFERS_MB", vramGb > 6.5 ? "1536" : "1024");
                 set("VICTORY_TEXTURE_MAX", "512");
                 set("VICTORY_TEXTURE_STAGE_MB", "64");
                 set("VICTORY_RIPE_BLOCKS", "2");
                 set("VICTORY_CARD_ROOM_FOR_TARGETS_MB", "768");
-                set("VICTORY_CARD_BUFFERS_MIN_KB", "128");
-                set("VICTORY_LEVELS_ON_DEMAND", "1");
+                set("VICTORY_LEVELS_ON_DEMAND", "0");
                 e.Remove("VICTORY_POOL_FULLEST");
                 e.Remove("VICTORY_WINDOWS_BAR_MB");
             }
