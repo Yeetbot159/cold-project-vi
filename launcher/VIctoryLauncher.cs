@@ -2040,6 +2040,11 @@ namespace VIctoryLauncher
             // laptop: 7.3 FPS as it was, 28.2 with the buffers on the card; measured 28/11/2026).
             set("VICTORY_LEVELS_ON_DEMAND", "0");
             set("VICTORY_CARD_BUFFERS_MIN_KB", "64");
+            // The console's physical memory in 2 MB sections, not one per allocation: fewer views under each of
+            // Windows' section locks while the game maps memory (RyanCase94, fxceless #1274, via sagouindupm/Mandy).
+            // Beefy PC mode driving, RTX 5070 Ti laptop: 5-6 frames over 150 ms a session instead of 25-88, the
+            // longest 377-538 ms instead of up to 2.4 s, one FPS drop instead of 3-4; the same FPS (28/11/2026).
+            set("VICTORY_SECTION_MB", "2");
             // The NVIDIA fork's lighting, and the one wave64 water program that translates right.
             set("VICTORY_BVH_MISS", "1");
             set("VICTORY_AMBIENT_AIR", "1.5");
@@ -2427,11 +2432,14 @@ namespace VIctoryLauncher
                         Thread.Sleep(1500);
                     }
                     if (code == RestartExitCode) code = 0;
+                    // Closed by the player (the window's X, Alt+F4): no error, whatever the code (1 when the title's
+                    // DLLs do not let go in time). Not a failed warm-up, not a reason to try another engine.
+                    bool playerClosed = code != 0 && ClosedByPlayer(log);
                     // A warm-up start (the first of a new victory.exe) that failed at once is not asked for again:
                     // without its mark every later start was a warm-up too, with its notice and restart, and ended the
                     // same way (0.3.21: an RX 7600 nine times in a row in the first frame, 0x80070057, while the same
                     // PC played 17 minutes on 0.3.19 without one). The next start is an ordinary one.
-                    if (code != 0 && (DateTime.Now - started).TotalMinutes < 2)
+                    if (code != 0 && !playerClosed && (DateTime.Now - started).TotalMinutes < 2)
                     {
                         try
                         {
@@ -2452,18 +2460,18 @@ namespace VIctoryLauncher
                     KeepFps(log, started, DateTime.Now);
                     if (gameProc != p) return; // closed from the launcher (Close game, or PLAY again)
                     gameProc = null;
-                    if (code != 0)
+                    if (code != 0 && !playerClosed)
                         Log(string.Format(L("The game ended with an error (code {0}). Log: {1}", "O jogo terminou com um erro (codigo {0}). Log: {1}"), code, log));
                     // The game's package without its own DLLs (VIctory says which in the log): the player has to copy
                     // them, and no engine runs it, so it does not count against this one (VI-F2TB-8822, 28/11/2026: a
                     // missing amd_fidelityfx_loader_xbox.dll showed as "code 1" and moved an RX 6500 XT to Belobug's engine).
-                    var absentDlls = code != 0 ? MissingDllsInLog(log) : null;
+                    var absentDlls = code != 0 && !playerClosed ? MissingDllsInLog(log) : null;
                     if (absentDlls != null)
                         Log(string.Format(L("The game's folder is missing its own files: {0}. Copy them from the complete game package next to the game's .exe ({1}), then press PLAY again.",
                             "Faltam ficheiros do proprio jogo na pasta: {0}. Copia-os do pacote completo do jogo para junto do .exe do jogo ({1}) e carrega em JOGAR outra vez.",
                             "Il manque des fichiers du jeu lui-même dans son dossier : {0}. Copie-les depuis le paquet complet du jeu à côté du .exe du jeu ({1}), puis appuie de nouveau sur JOUER."),
                             string.Join(", ", absentDlls), Path.GetDirectoryName(game)));
-                    EngineFallback(absentDlls == null && code != 0 && (DateTime.Now - started).TotalMinutes < 3);
+                    EngineFallback(absentDlls == null && code != 0 && !playerClosed && (DateTime.Now - started).TotalMinutes < 3);
                     if (ClosingNow()) return;
                     Log(L("Game closed. Preparing this session's pipelines for the next one...", "Jogo fechado. A preparar as pipelines desta sessao para a proxima..."));
                     var w = Start("warm --used", log);

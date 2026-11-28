@@ -117,6 +117,9 @@ def read(path, row):
     # Why it ended.
     if code in ("", "0"):
         r["cause"] = "normal" if code == "0" else "unknown"
+    elif "window closed: suspending the title" in log or "closed by the player" in s:
+        # The player closed the window; code 1 when the title's DLLs do not let go in time (0.3.29 on).
+        r["cause"] = "closed by the player"
     elif r["incomplete"]:
         r["cause"] = "incomplete game"
     elif re.search(r"0x887A0005|DEVICE_REMOVED|device removed", log, re.I) or code == "-2005270523":

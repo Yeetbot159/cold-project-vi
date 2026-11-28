@@ -65,8 +65,10 @@ portátil (Ultra Low, 480 s, últimos 150 s no mundo):
   1,8 GB de VRAM e 1,9 GB de RAM a mais.
 - Regras para todos os presets: níveis a pedido desligados; buffers do jogo de 64 KB para cima na placa; 1536 MB
   (1024 em placas de 6 GB ou menos, 2048 nas de 11 GB ou mais).
-- A medir a seguir: em movimento (parado 27-30 fps, a andar 17-22, edupode) — o método passa a conduzir o barco nos
-  últimos 180 s.
+- **Medido em movimento (0.3.30)**, Beefy a conduzir o barco, 5 corridas de 480 s: os mesmos FPS (26-27), mas com
+  `VICTORY_SECTION_MB=2` (do Mandy) 5-6 frames acima de 150 ms por sessão em vez de 25-88, o maior 377-538 ms em vez de
+  até 2,4 s, uma queda de FPS em vez de 3-4: **ligado em todos os presets**. `VICTORY_GPU_RO_SKIP=1`: sem ganho aqui, fica
+  desligado. `mimalloc`: igual (27,5 contra 28,2), fica desligado.
 
 ## Bloqueios
 
@@ -84,11 +86,11 @@ portátil (Ultra Low, 480 s, últimos 150 s no mundo):
 | Problema | Dados | Primeiro passo |
 |---|---|---|
 | **Ultra baixo a 0,8 fps** medianos no mundo | 85 jogos, 34 jogadores (Beefy 13,7, PC modesto 8,6) | **Resolvido (0.3.28, presets modernizados abaixo)**: medido 7,3 → 28,7 fps no RTX 5070 Ti portátil |
-| **"O motor desistiu" (código 1)** sem razão | 54 jogos, 18 jogadores (11 numa RX 7900 XT) | o motor escreve a razão antes de sair |
+| **"O motor desistiu" (código 1)** sem razão | 54 jogos, 18 jogadores (11 numa RX 7900 XT) | **Explicado (0.3.29):** fechar a janela (X, Alt+F4) suspende o jogo e, se as DLLs do jogo não largam em 5 s, o processo acaba com código 1; a linha "window closed" era INFO e não ia para as logs. Agora é WARN, o launcher chama-lhe "fechado pelo jogador" (e já não troca de motor por isso), e o `report-stats.py` também |
 | `fail-fast 0xC0000409` | 14 jogos (portáteis RTX 4050/3070) | ver a pilha nos relatórios |
 | `device removed` | 39 jogos, 19 jogadores (RX 6750/6800 XT, portáteis RTX) | cruzar driver, preset e minuto; o DRED leve já existe |
 | Stop em `+0x2224517` (componente do jogo) | 19 jogos, 2 jogadores (RTX 3060 Ti) | provável jogo incompleto: o aviso da 0.3.26 deve mostrá-lo |
-| Pipelines pendentes que bloqueiam frames | Marvisak #3607 limita a 500 ms por pipeline | trazer (pequeno: +22 linhas) |
+| Pipelines pendentes que bloqueiam frames | Marvisak #3607 limita a 500 ms por pipeline | **Já está no motor** (`wait_once`: um orçamento por pipeline em toda a sessão) |
 
 ## Fase B · CPU: o frame do processador (ganha em todos os PCs)
 

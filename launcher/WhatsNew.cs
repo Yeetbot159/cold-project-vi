@@ -19,6 +19,10 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.30",
+            "  •  Far fewer stutters: 5-6 short hitches a session instead of 25-88, none of up to 2.4 s (the console's memory mapped in 2 MB pieces).",
+            "  •  Closing the game's window is no longer reported as an error, and no longer moves you to another engine.",
+            "",
             "IN 0.3.29",
             "  •  Updates come from both the project's repositories (felicienradio's and edupode's), the newer signed one.",
             "",
@@ -154,6 +158,10 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.30",
+            "  •  Muito menos engasgos: 5-6 curtos por sessao em vez de 25-88, nenhum ate 2,4 s (a memoria da consola mapeada em pedacos de 2 MB).",
+            "  •  Fechar a janela do jogo ja nao conta como erro, nem te muda para outro motor.",
+            "",
             "NA 0.3.29",
             "  •  Os updates vem dos dois repositorios do projeto (o do felicienradio e o do edupode), o mais novo assinado.",
             "",
@@ -289,6 +297,10 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.30",
+            "  •  Beaucoup moins de saccades : 5-6 courtes par partie au lieu de 25-88, aucune jusqu'à 2,4 s (la mémoire de la console mappée par morceaux de 2 Mo).",
+            "  •  Fermer la fenêtre du jeu n'est plus compté comme une erreur, et ne te fait plus changer de moteur.",
+            "",
             "DANS LA 0.3.29",
             "  •  Les mises à jour viennent des deux dépôts du projet (celui de felicienradio et celui d'edupode), la plus récente signée.",
             "",

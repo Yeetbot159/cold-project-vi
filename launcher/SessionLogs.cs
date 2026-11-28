@@ -108,6 +108,24 @@ namespace VIctoryLauncher
 
         // The player's problem marks (Numpad/Alt + 1-9) and the engine's own HITCH and FPS DROP lines, from the whole
         // log: the summary always arrives whole, while the log sent is only its end (victory-gpu host/marks.rs).
+        // Whether the player closed the game's window (the engine notes "window closed: suspending the title"): it
+        // can end with code 1 when the title's DLLs do not let go in time, which is no error of the engine's.
+        internal static bool ClosedByPlayer(string log)
+        {
+            if (string.IsNullOrEmpty(log) || !File.Exists(log)) return false;
+            try
+            {
+                using (var f = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    // The end of the log is enough: the line is among the last ones.
+                    if (f.Length > 1 << 20) f.Seek(-(1 << 20), SeekOrigin.End);
+                    using (var r = new StreamReader(f))
+                        return r.ReadToEnd().Contains("window closed: suspending the title");
+                }
+            }
+            catch (Exception) { return false; }
+        }
+
         static string ProblemMarks(string log)
         {
             if (string.IsNullOrEmpty(log) || !File.Exists(log)) return "";
@@ -249,7 +267,7 @@ namespace VIctoryLauncher
             sb.AppendLine(GameFolderListing(folder, false));
             if (dumpWarning != null) sb.AppendLine("Incomplete game: " + dumpWarning);
             sb.Append(ProblemMarks(log));
-            sb.AppendLine(string.Format("Played: {0:0.0} min   Ended: {1}", (ended - started).TotalMinutes, code == 0 ? "normally (code 0)" : "with an error (code " + code + ")"));
+            sb.AppendLine(string.Format("Played: {0:0.0} min   Ended: {1}", (ended - started).TotalMinutes, code == 0 ? "normally (code 0)" : ClosedByPlayer(log) ? "closed by the player (code " + code + ")" : "with an error (code " + code + ")"));
             return Scrub(sb.ToString()) + "\r\nOptions:\r\n" + Scrub(options);
         }
     }

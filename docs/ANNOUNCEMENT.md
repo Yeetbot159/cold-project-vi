@@ -1,5 +1,6 @@
 ## Julia's Launcher {tag} is out 🚀
-**More FPS, textures that load**
+**Smooth, more FPS, textures that load**
+🧊 **Far fewer stutters:** 5-6 short hitches a session instead of 25-88, and no more freezes of up to 2 seconds.
 ⚡ **Every preset brought up to date.** Two old settings held the weak presets back: the game's buffers kept off the graphics card, and textures loaded only in part. **Ultra Low went from 7 to 28 FPS** on the same PC, with every texture whole and less video memory and RAM.
 
 **New**

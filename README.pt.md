@@ -100,8 +100,10 @@ frame nos presets fracos, contra 0-3 no Beefy PC mode com placas da mesma memór
 antigas, medidas uma a uma num portátil RTX 5070 Ti: os buffers do jogo fora da placa (os shaders liam-nos pelo
 barramento) e os níveis de textura a pedido (milhares de texturas meio carregadas durante minutos). O Ultra baixo
 passou de 7,3 para 28,7 FPS, os frames mais lentos de 6,9 para 24,2, com todas as texturas inteiras e menos 1,8 GB de
-VRAM. Também no motor, desligadas até serem medidas, do sagouindupm/Mandy: `VICTORY_SECTION_MB=2` (RyanCase94,
-fxceless #1274), `VICTORY_GPU_RO_SKIP=1` (mikael-jarvinen, VIctory-NVIDIA #1014) e `VICTORY_DEPTH_PLANE_NOW=1`
+VRAM. **0.3.30: muito menos engasgos.** A memória da consola é mapeada em secções de 2 MB (`VICTORY_SECTION_MB=2`,
+RyanCase94, fxceless #1274, via sagouindupm/Mandy): a conduzir no Beefy PC mode, 5-6 engasgos acima de 150 ms por
+sessão em vez de 25-88, nenhum até 2,4 s, os mesmos FPS. Também no motor, desligadas até serem medidas, do Mandy:
+`VICTORY_GPU_RO_SKIP=1` (mikael-jarvinen, VIctory-NVIDIA #1014) e `VICTORY_DEPTH_PLANE_NOW=1`
 (invismann, VIctory-NVIDIA #1018).
 
 **Viste um problema a jogar? Marca-o** (um bip, e um RECORDED verde por baixo dos FPS): teclado numérico 1-9 (ou Alt + 1-9) põe o momento no log do jogo: 1 algo

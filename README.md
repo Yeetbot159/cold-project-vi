@@ -124,8 +124,9 @@ the 2-3 minutes of loading, which vary from run to run; measured again, it stays
 on the weak presets, against 0-3 on Beefy PC mode with cards of the same memory. Two old settings were the cause,
 measured one at a time on an RTX 5070 Ti laptop: the game's buffers kept off the card (the shaders read them over the
 bus) and texture levels made on demand (thousands of textures half loaded for minutes). Ultra Low went from 7.3 to 28.7
-FPS, its slowest frames from 6.9 to 24.2, with every texture whole and 1.8 GB less video memory. Also in the engine,
-off until measured, from sagouindupm/Mandy: `VICTORY_SECTION_MB=2` (RyanCase94, fxceless #1274),
+FPS, its slowest frames from 6.9 to 24.2, with every texture whole and 1.8 GB less video memory. **0.3.30: far fewer stutters.** The console's memory is mapped in 2 MB sections (`VICTORY_SECTION_MB=2`, RyanCase94,
+fxceless #1274, via sagouindupm/Mandy): driving in Beefy PC mode, 5-6 hitches over 150 ms a session instead of
+25-88, none of up to 2.4 s, the same FPS. Also in the engine, off until measured, from Mandy:
 `VICTORY_GPU_RO_SKIP=1` (mikael-jarvinen, VIctory-NVIDIA #1014) and `VICTORY_DEPTH_PLANE_NOW=1` (invismann,
 VIctory-NVIDIA #1018).
 

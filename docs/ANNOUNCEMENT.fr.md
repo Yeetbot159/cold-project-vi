@@ -1,6 +1,7 @@
-## Julia's Launcher 0.3.29 est sortie 🚀
+## Julia's Launcher 0.3.30 est sortie 🚀
 
-**Plus de FPS, des textures qui chargent**
+**Fluide, plus de FPS, des textures qui chargent**
+🧊 **Beaucoup moins de saccades :** 5-6 courtes par partie au lieu de 25-88, et plus de gels jusqu'à 2 secondes.
 ⚡ **Tous les préréglages mis à jour.** Deux vieux réglages freinaient les préréglages légers : les tampons du jeu gardés hors de la carte graphique, et des textures chargées en partie seulement. **Ultra bas passe de 7 à 28 FPS** sur le même PC, avec toutes les textures entières et moins de VRAM et de RAM.
 
 **Nouveau**
@@ -9,4 +10,4 @@
 
 **Installer**
 🔄 Sur la 0.3.x : rien à faire, elle s'installe toute seule en 5 minutes, jeu fermé.
-📥 Nouveau ou avec un ancien lanceur : télécharge **VI-Setup-0.3.29.exe** sur https://github.com/felicienradio/cold-project-vi/releases/latest et lance-le.
+📥 Nouveau ou avec un ancien lanceur : télécharge **VI-Setup-0.3.30.exe** sur https://github.com/felicienradio/cold-project-vi/releases/latest et lance-le.

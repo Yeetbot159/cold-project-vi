@@ -486,7 +486,10 @@ pub(crate) fn end_title(why: &'static str, then: Box<dyn FnOnce() + Send>) {
     }
     let constrain = constrained().clone();
     let suspend = routines().clone();
-    tracing::info!(
+    // A warning, so that the players' logs (warn but for the GPU host) say why the game ended: a closed window
+    // ends with code 1 when the title's DLLs do not detach in time (victory-loader threads.rs), and it was
+    // counted as the engine giving up (0.3.25's reports: 55 games).
+    tracing::warn!(
         constrained = constrain.len(),
         routines = suspend.len(),
         "{why}: suspending the title"

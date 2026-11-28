@@ -102,8 +102,10 @@ les choses, mais elle comptait les 2-3 minutes de chargement, qui varient d'une 
 vieux réglages en étaient la cause, mesurés un par un sur un portable RTX 5070 Ti : les tampons du jeu gardés hors de
 la carte (les shaders les lisaient par le bus) et les niveaux de texture à la demande (des milliers de textures à
 moitié chargées pendant des minutes). Ultra bas passe de 7,3 à 28,7 FPS, ses images les plus lentes de 6,9 à 24,2,
-avec toutes les textures entières et 1,8 Go de VRAM en moins. Aussi dans le moteur, désactivés jusqu'à mesure, de
-sagouindupm/Mandy : `VICTORY_SECTION_MB=2` (RyanCase94, fxceless #1274), `VICTORY_GPU_RO_SKIP=1` (mikael-jarvinen,
+avec toutes les textures entières et 1,8 Go de VRAM en moins. **0.3.30 : beaucoup moins de saccades.** La mémoire de la console est mappée par sections de 2 Mo
+(`VICTORY_SECTION_MB=2`, RyanCase94, fxceless #1274, via sagouindupm/Mandy) : en conduisant en Beefy PC mode, 5-6
+saccades de plus de 150 ms par partie au lieu de 25-88, aucune jusqu'à 2,4 s, les mêmes FPS. Aussi dans le moteur,
+désactivés jusqu'à mesure, de Mandy : `VICTORY_GPU_RO_SKIP=1` (mikael-jarvinen,
 VIctory-NVIDIA #1014) et `VICTORY_DEPTH_PLANE_NOW=1` (invismann, VIctory-NVIDIA #1018).
 
 **Un problème en jouant ? Marque-le** (un bip, et un RECORDED vert sous les FPS) : pavé numérique 1-9 (ou Alt + 1-9) met le moment dans le log du jeu : 1 quelque
