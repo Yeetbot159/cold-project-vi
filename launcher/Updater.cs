@@ -1,8 +1,9 @@
 // Julia's Launcher: updates from GitHub, the launcher's only way in. Every 5 minutes (and when it opens)
-// it reads manifest.json of the latest release of felicienradio/cold-project-vi and its signature
-// (manifest.sig, RSA-SHA256 by edupode's release key, which never leaves edupode's PC: the
-// public half is in ReleaseKey.cs). A file is installed only when the signature and its SHA-256
-// match, only names on the list below are taken, and only from that repository's releases.
+// it reads manifest.json of the newest signed release of felicienradio/cold-project-vi and of
+// edupode/cold-project-vi, with its signature (manifest.sig, RSA-SHA256 by a release key: the public
+// halves are in ReleaseKey.cs), and takes the higher version. A file is installed only when the signature
+// and its SHA-256 match, only names on the list below are taken, and only from the releases of the
+// repository whose manifest names it.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -23,13 +24,17 @@ namespace VIctoryLauncher
         // This launcher's version; a release with a higher one is an update.
         // felicienradio's 0.3.1 with edupode's fixes: above 0.3.1, on edupode's release channel and key.
         public const string Version = "0.3.28";
-        public const string ManifestUrl = "https://github.com/felicienradio/cold-project-vi/releases/latest/download/manifest.json";
-        public const string SignatureUrl = "https://github.com/felicienradio/cold-project-vi/releases/latest/download/manifest.sig";
-        public const string DownloadPrefix = "https://github.com/felicienradio/cold-project-vi/releases/download/";
+        // Where releases come from: felicienradio's repository (every launcher from 0.3.3 on) and edupode's
+        // (from 0.3.28: felicienradio's releases stopped at HTTP 403 from 0.3.26 on, and 0.3.28 was published
+        // from edupode's). The higher signed version of the two is the update.
+        public static readonly string[] Repos = { "felicienradio/cold-project-vi", "edupode/cold-project-vi" };
+        public static string ManifestUrl(string repo) { return "https://github.com/" + repo + "/releases/latest/download/manifest.json"; }
+        public static string SignatureUrl(string repo) { return "https://github.com/" + repo + "/releases/latest/download/manifest.sig"; }
+        public static string DownloadPrefix(string repo) { return "https://github.com/" + repo + "/releases/download/"; }
         // Every release of the repository, newest first, whatever branch it was cut from (main or edupode),
         // pre-releases included: the newest one that carries a signed manifest is the update. A release
         // without one (a draft turned public, a release from main with other files) no longer hides it.
-        public const string ReleasesApi = "https://api.github.com/repos/felicienradio/cold-project-vi/releases?per_page=15";
+        public static string ReleasesApi(string repo) { return "https://api.github.com/repos/" + repo + "/releases?per_page=15"; }
         // What an update may bring, and where each goes (beside the launcher).
         // (D3D12/D3D12Core.dll from 0.3.7: a release may list it once launchers older than 0.3.7 are gone,
         // since those refuse an update list with a name they do not know.)
@@ -85,30 +90,24 @@ namespace VIctoryLauncher
                 if (pending != null) { TryInstall(false); return; }
                 SetUpdateState(L("Checking GitHub...", "A verificar o GitHub..."));
                 ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;
-                byte[] manifestBytes, sig;
-                string manifestUrl, signatureUrl;
-                if (!NewestSignedRelease(out manifestUrl, out signatureUrl))
+                // Each repository's newest signed manifest; the higher version wins.
+                Manifest m = null;
+                bool reached = false, refused = false;
+                foreach (var repo in Updater.Repos)
                 {
-                    // (The API refused or is out of reach: the release marked latest, as before.)
-                    manifestUrl = Updater.ManifestUrl; signatureUrl = Updater.SignatureUrl;
+                    bool got, bad;
+                    var one = SignedManifest(repo, out got, out bad);
+                    reached |= got;
+                    refused |= bad;
+                    if (one != null && (m == null || Updater.Number(one.Version) > Updater.Number(m.Version))) m = one;
                 }
-                using (var web = new WebClient())
+                if (m == null)
                 {
-                    web.Headers[HttpRequestHeader.UserAgent] = "Julias-Launcher";
-                    try { manifestBytes = web.DownloadData(manifestUrl); }
-                    catch (WebException e)
-                    {
-                        var r = e.Response as HttpWebResponse;
-                        SetUpdateState(r != null && r.StatusCode == HttpStatusCode.NotFound
-                            ? L("Up to date (no release published yet).", "Atualizado (ainda nao ha versoes publicadas).")
-                            : L("Could not reach GitHub; trying again in 5 minutes.", "Sem ligacao ao GitHub; nova tentativa daqui a 5 minutos."));
-                        return;
-                    }
-                    sig = Convert.FromBase64String(Encoding.ASCII.GetString(web.DownloadData(signatureUrl)).Trim());
+                    SetUpdateState(refused ? L("An update was refused: its signature or its list is not the project's.", "Um update foi recusado: a assinatura ou a lista nao sao do projeto.")
+                        : reached ? L("Up to date (no release published yet).", "Atualizado (ainda nao ha versoes publicadas).")
+                        : L("Could not reach GitHub; trying again in 5 minutes.", "Sem ligacao ao GitHub; nova tentativa daqui a 5 minutos."));
+                    return;
                 }
-                if (!SignedByEdupode(manifestBytes, sig)) { SetUpdateState(L("An update was refused: its signature is not the project's.", "Um update foi recusado: a assinatura nao e a do projeto.")); return; }
-                var m = ParseManifest(Encoding.UTF8.GetString(manifestBytes));
-                if (m == null) { SetUpdateState(L("An update was refused: its list could not be read.", "Um update foi recusado: a lista nao se le.")); return; }
                 if (Updater.Number(m.Version) <= Updater.Number(Updater.Version) || m.Version == installedVersion)
                 {
                     SetUpdateState(string.Format(L("Up to date (v{0}).", "Atualizado (v{0})."), Updater.Version));
@@ -307,9 +306,45 @@ namespace VIctoryLauncher
             }
         }
 
-        // The manifest and signature of the newest release (any branch, pre-releases too) that has both;
+        // `repo`'s newest signed release, checked: its signature by a release key, its list held to the names
+        // allowed and to `repo`'s own downloads. `reached`: GitHub answered; `refused`: a release was there but
+        // its signature or list did not hold.
+        static Manifest SignedManifest(string repo, out bool reached, out bool refused)
+        {
+            reached = refused = false;
+            string manifestUrl, signatureUrl;
+            if (!NewestSignedRelease(repo, out manifestUrl, out signatureUrl))
+            {
+                // (The API refused or is out of reach: the release marked latest, as before.)
+                manifestUrl = Updater.ManifestUrl(repo); signatureUrl = Updater.SignatureUrl(repo);
+            }
+            byte[] manifestBytes, sig;
+            try
+            {
+                using (var web = new WebClient())
+                {
+                    web.Headers[HttpRequestHeader.UserAgent] = "Julias-Launcher";
+                    manifestBytes = web.DownloadData(manifestUrl);
+                    reached = true;
+                    sig = Convert.FromBase64String(Encoding.ASCII.GetString(web.DownloadData(signatureUrl)).Trim());
+                }
+            }
+            catch (WebException e)
+            {
+                var r = e.Response as HttpWebResponse;
+                reached |= r != null && r.StatusCode == HttpStatusCode.NotFound;
+                return null;
+            }
+            catch (FormatException) { refused = true; return null; }
+            if (!SignedByEdupode(manifestBytes, sig)) { refused = true; return null; }
+            var m = ParseManifest(Encoding.UTF8.GetString(manifestBytes), Updater.DownloadPrefix(repo));
+            if (m == null) refused = true;
+            return m;
+        }
+
+        // The manifest and signature of `repo`'s newest release (any branch, pre-releases too) that has both;
         // false when the list cannot be read (no network, GitHub's limit of 60 asks an hour reached).
-        static bool NewestSignedRelease(out string manifestUrl, out string signatureUrl)
+        static bool NewestSignedRelease(string repo, out string manifestUrl, out string signatureUrl)
         {
             manifestUrl = signatureUrl = null;
             try
@@ -319,7 +354,7 @@ namespace VIctoryLauncher
                 {
                     web.Headers[HttpRequestHeader.UserAgent] = "Julias-Launcher";
                     web.Headers[HttpRequestHeader.Accept] = "application/vnd.github+json";
-                    json = Encoding.UTF8.GetString(web.DownloadData(Updater.ReleasesApi));
+                    json = Encoding.UTF8.GetString(web.DownloadData(Updater.ReleasesApi(repo)));
                 }
                 var list = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.DeserializeObject(json) as object[];
                 if (list == null) return false;
@@ -336,7 +371,7 @@ namespace VIctoryLauncher
                         if (asset == null) continue;
                         var name = asset["name"] as string;
                         var url = asset["browser_download_url"] as string;
-                        if (url == null || !url.StartsWith(Updater.DownloadPrefix)) continue;
+                        if (url == null || !url.StartsWith(Updater.DownloadPrefix(repo))) continue;
                         if (name == "manifest.json") m = url;
                         if (name == "manifest.sig") s = url;
                     }
@@ -418,8 +453,8 @@ namespace VIctoryLauncher
         }
 
         // The list, held to what an update may bring: known names, the repository's own release
-        // downloads, a SHA-256 for each.
-        static Manifest ParseManifest(string json)
+        // downloads (`prefix`), a SHA-256 for each.
+        static Manifest ParseManifest(string json, string prefix)
         {
             try
             {
@@ -433,7 +468,7 @@ namespace VIctoryLauncher
                 {
                     var f = item as Dictionary<string, object>;
                     var u = new UpdateFile { Name = f["name"] as string, Url = f["url"] as string, Sha256 = (f["sha256"] as string ?? "").ToLowerInvariant(), Size = Convert.ToInt64(f["size"]) };
-                    if (!Updater.Allowed.Contains(u.Name) || u.Url == null || !u.Url.StartsWith(Updater.DownloadPrefix) || u.Sha256.Length != 64) return null;
+                    if (!Updater.Allowed.Contains(u.Name) || u.Url == null || !u.Url.StartsWith(prefix) || u.Sha256.Length != 64) return null;
                     m.Files.Add(u);
                 }
                 return m.Version.Length > 0 ? m : null;
@@ -484,8 +519,8 @@ namespace VIctoryLauncher
             page.Controls.Add(FieldFor(updNotes, X, y, W, 220, true));
             y += 232;
             page.Controls.Add(new Label { Location = new Point(X, y), Size = new Size(W, 80), ForeColor = Theme.Dim, BackColor = Theme.Back, Font = Theme.Ui(9f),
-                Text = L("Updates come only from github.com/felicienradio/cold-project-vi releases. Each one is signed with the project's release key; a file is installed only when the signature and its SHA-256 match. Anyone can check a release's files against the source code (README: 'Checking a release').",
-                         "Os updates so vem das versoes de github.com/felicienradio/cold-project-vi. Cada um e assinado com a chave de releases do projeto; um ficheiro so e instalado se a assinatura e o SHA-256 baterem certo. Qualquer pessoa pode comparar os ficheiros de uma versao com o codigo (README: 'Verificar uma versao').") });
+                Text = L("Updates come only from the releases of github.com/felicienradio/cold-project-vi and github.com/edupode/cold-project-vi (the newer of the two). Each one is signed with the project's release key; a file is installed only when the signature and its SHA-256 match. Anyone can check a release's files against the source code (README: 'Checking a release').",
+                         "Os updates so vem das versoes de github.com/felicienradio/cold-project-vi e de github.com/edupode/cold-project-vi (a mais nova das duas). Cada um e assinado com a chave de releases do projeto; um ficheiro so e instalado se a assinatura e o SHA-256 baterem certo. Qualquer pessoa pode comparar os ficheiros de uma versao com o codigo (README: 'Verificar uma versao').") });
             return page;
         }
 

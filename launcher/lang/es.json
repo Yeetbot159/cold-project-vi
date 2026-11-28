@@ -448,8 +448,6 @@
  "Checking GitHub...": "Comprobando GitHub...",
  "Up to date (no release published yet).": "Al día (aún no hay ninguna release publicada).",
  "Could not reach GitHub; trying again in 5 minutes.": "No se pudo contactar con GitHub; se reintenta en 5 minutos.",
- "An update was refused: its signature is not the project's.": "Se rechazó una actualización: su firma no es la del proyecto.",
- "An update was refused: its list could not be read.": "Se rechazó una actualización: no se pudo leer su lista.",
  "Up to date (v{0}).": "Al día (v{0}).",
  "No update: this is the latest version.": "Sin actualización: esta es la última versión.",
  "Downloading v{0}...": "Descargando v{0}...",
@@ -475,7 +473,6 @@
  "Install updates on their own": "Instalar actualizaciones automáticamente",
  "While the game is not running; checked every 5 minutes": "Con el juego cerrado; se comprueba cada 5 minutos",
  "What changed": "Qué ha cambiado",
- "Updates come only from github.com/felicienradio/cold-project-vi releases. Each one is signed with the project's release key; a file is installed only when the signature and its SHA-256 match. Anyone can check a release's files against the source code (README: 'Checking a release').": "Las actualizaciones solo vienen de las releases de github.com/felicienradio/cold-project-vi. Cada una está firmada con la clave de releases del proyecto; un archivo solo se instala cuando la firma y su SHA-256 coinciden. Cualquiera puede comprobar los archivos de una release con el código fuente (README: 'Checking a release').",
  "Last check: ": "Última comprobación:",
  "  ·  next in 5 minutes": "  ·  la próxima en 5 minutos",
  "Update v{0} ready": "Actualización v{0} lista",
@@ -785,5 +782,7 @@
  "6 · Sound cut, missing or crackling": "6 · Sonido cortado, ausente o con chasquidos",
  "7 · Keys, mouse or pad not answering": "7 · Teclas, ratón o mando que no responden",
  "8 · Stuck, odd physics, a mission that fails": "8 · Atascado, física rara, una misión que falla",
- "9 · Anything else, or the game seems about to close": "9 · Otra cosa, o el juego parece a punto de cerrarse"
+ "9 · Anything else, or the game seems about to close": "9 · Otra cosa, o el juego parece a punto de cerrarse",
+ "Updates come only from the releases of github.com/felicienradio/cold-project-vi and github.com/edupode/cold-project-vi (the newer of the two). Each one is signed with the project's release key; a file is installed only when the signature and its SHA-256 match. Anyone can check a release's files against the source code (README: 'Checking a release').": "Las actualizaciones solo vienen de las releases de github.com/felicienradio/cold-project-vi y de github.com/edupode/cold-project-vi (la más nueva de las dos). Cada una está firmada con la clave de releases del proyecto; un archivo solo se instala cuando la firma y su SHA-256 coinciden. Cualquiera puede comprobar los archivos de una release con el código fuente (README: 'Checking a release').",
+ "An update was refused: its signature or its list is not the project's.": "Se rechazó una actualización: su firma o su lista no son del proyecto."
 }

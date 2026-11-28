@@ -467,8 +467,6 @@
  "Checking GitHub...": "Проверка GitHub...",
  "Up to date (no release published yet).": "Актуально (релизов ещё нет).",
  "Could not reach GitHub; trying again in 5 minutes.": "GitHub недоступен; повтор через 5 минут.",
- "An update was refused: its signature is not the project's.": "Обновление отклонено: его подпись не принадлежит проекту.",
- "An update was refused: its list could not be read.": "Обновление отклонено: не удалось прочитать его список.",
  "Up to date (v{0}).": "Актуально (v{0}).",
  "No update: this is the latest version.": "Обновлений нет: это последняя версия.",
  "Downloading v{0}...": "Загрузка v{0}...",
@@ -494,7 +492,6 @@
  "Install updates on their own": "Устанавливать обновления самостоятельно",
  "While the game is not running; checked every 5 minutes": "Пока игра не запущена; проверка каждые 5 минут",
  "What changed": "Что изменилось",
- "Updates come only from github.com/felicienradio/cold-project-vi releases. Each one is signed with the project's release key; a file is installed only when the signature and its SHA-256 match. Anyone can check a release's files against the source code (README: 'Checking a release').": "Обновления приходят только из релизов github.com/felicienradio/cold-project-vi. Каждый подписан ключом релизов проекта; файл устанавливается только при совпадении подписи и его SHA-256. Любой может сверить файлы релиза с исходным кодом (README: 'Checking a release').",
  "Last check: ": "Последняя проверка:",
  "  ·  next in 5 minutes": "  ·  следующая через 5 минут",
  "Update v{0} ready": "Обновление v{0} готово",
@@ -785,5 +782,7 @@
  "6 · Sound cut, missing or crackling": "6 · Звук прерывается, пропадает или трещит",
  "7 · Keys, mouse or pad not answering": "7 · Клавиши, мышь или контроллер не отвечают",
  "8 · Stuck, odd physics, a mission that fails": "8 · Застрял, странная физика, миссия проваливается",
- "9 · Anything else, or the game seems about to close": "9 · Что-то другое, или игра вот-вот закроется"
+ "9 · Anything else, or the game seems about to close": "9 · Что-то другое, или игра вот-вот закроется",
+ "Updates come only from the releases of github.com/felicienradio/cold-project-vi and github.com/edupode/cold-project-vi (the newer of the two). Each one is signed with the project's release key; a file is installed only when the signature and its SHA-256 match. Anyone can check a release's files against the source code (README: 'Checking a release').": "Обновления приходят только из релизов github.com/felicienradio/cold-project-vi и github.com/edupode/cold-project-vi (более новый из двух). Каждый подписан ключом релизов проекта; файл устанавливается только при совпадении подписи и его SHA-256. Любой может сверить файлы релиза с исходным кодом (README: 'Checking a release').",
+ "An update was refused: its signature or its list is not the project's.": "Обновление отклонено: его подпись или список файлов не от проекта."
 }
