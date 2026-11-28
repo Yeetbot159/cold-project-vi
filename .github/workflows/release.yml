@@ -117,8 +117,18 @@ jobs:
           gh release edit $tag -R $repo --draft=false --latest
           "Published $tag."
           # One announcement per version: from felicienradio's repository, the channel every launcher from 0.3.3 on
-          # follows. A release on edupode's repository only carries its launchers (0.3.2-edupode and older) over.
-          if ('${{ github.repository }}' -eq 'felicienradio/cold-project-vi' -and (Test-Path docs/ANNOUNCEMENT.md)) {
+          # follows, unless edupode's published this tag first (0.3.28: felicienradio's releases stopped at "Draft
+          # release" with HTTP 403 from 0.3.26 on, so edupode's repository publishes and announces too, once).
+          $announce = $false
+          if ('${{ github.repository }}' -eq 'edupode/cold-project-vi') { $announce = $true }
+          elseif ('${{ github.repository }}' -eq 'felicienradio/cold-project-vi') {
+            $other = gh release view $tag -R edupode/cold-project-vi --json isDraft -q '.isDraft' 2>$null
+            # (No such release is a failed command: not this step's failure.)
+            $global:LASTEXITCODE = 0
+            $announce = $other -ne 'false'
+            if (-not $announce) { "edupode/cold-project-vi announced $tag already." }
+          }
+          if ($announce -and (Test-Path docs/ANNOUNCEMENT.md)) {
             $version = $tag.TrimStart('v') -replace '-.*$', ''
             $text = [IO.File]::ReadAllText('docs/ANNOUNCEMENT.md').Replace('{tag}', $tag).Replace('{version}', $version).Trim()
             # Discord keeps the preview of a link it has seen: /releases/latest showed the version before (0.3.7's post
