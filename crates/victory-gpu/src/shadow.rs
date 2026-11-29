@@ -1821,7 +1821,7 @@ fn spin(there: impl Fn() -> bool) {
     }
 }
 
-/// How many threads are kept for [`wide`]: three eighths of the logical processors, 2 to 8
+/// How many threads are kept for [`wide`]: [`default_wide`] (three eighths, 2 to 8, until 0.3.37)
 /// (`VICTORY_WIDE_THREADS=<n>`, 1 to 32, in its place). A quarter of them, 2 to 6, until
 /// 2026-11-27: on 16 logical processors 4 threads; with 8, the opening's cutscenes had 13
 /// seconds of 256 at 40 ms a frame or more in place of 28, and the stretch in which a scene
@@ -1834,7 +1834,23 @@ fn wide_threads() -> usize {
         tracing::info!(n, "threads kept for refreshes on several threads (VICTORY_WIDE_THREADS)");
         Some(n)
     });
-    asked.unwrap_or_else(|| std::thread::available_parallelism().map_or(4, |n| n.get() * 3 / 8).clamp(2, 8))
+    asked.unwrap_or_else(|| std::thread::available_parallelism().map_or(4, |n| default_wide(n.get())))
+}
+
+/// Three quarters of the logical processors, at least 4 left to the title's threads, 2 to 24: what
+/// Julia's Launcher sets from 0.3.37 (on 24, 18 in place of 12 gave 24.2 FPS in place of 23.4 driving,
+/// the slowest tenth 23.6 in place of 19.3: runs w18, drv1). Three eighths, 2 to 8, before.
+fn default_wide(logical: usize) -> usize {
+    (logical * 3 / 4).min(logical.saturating_sub(4)).clamp(2, 24)
+}
+
+#[cfg(test)]
+mod default_wide_tests {
+    #[test]
+    fn helpers_grow_with_the_cores_and_leave_some() {
+        let got: Vec<usize> = [4, 8, 12, 16, 20, 24, 32, 64].iter().map(|&n| super::default_wide(n)).collect();
+        assert_eq!(got, [2, 4, 8, 12, 15, 18, 24, 24]);
+    }
 }
 
 fn workers() -> &'static Workers {

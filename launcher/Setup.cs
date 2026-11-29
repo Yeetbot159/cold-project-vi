@@ -365,6 +365,9 @@ namespace VIctoryLauncher
         }
 
         readonly List<Step> steps = new List<Step>();
+        static int ThrowCheck(string why) { throw new InvalidOperationException(why); }
+        // AMD Fluid Motion Frames as ADLX last said it: on, off, unsupported, or what went wrong.
+        volatile string afmfState = "";
         LoadBar setupBar;
         Pill everything;
         volatile bool setupBusy;
@@ -579,6 +582,16 @@ namespace VIctoryLauncher
                 Check = () => !rtxFrameGen ? -1 : (SmoothMotion.Status() == "on" ? 1 : 0),
                 Applies = () => rtxFrameGen,
                 Fix = () => { var err = SmoothMotion.Set(true); smoothState = SmoothMotion.Status(); if (err != null) Log("Smooth Motion: " + err); BeginInvoke(new Action(() => { UpdateBanner(); UpdateSmooth(); })); return err == null; },
+            });
+            steps.Add(new Step {
+                Title = "AMD Fluid Motion Frames",
+                Why = L("The Radeon driver's frame generation (RX 6000 and newer): a made-up frame between two of the game's, about twice the FPS shown. AMD has it for every game at once, as AMD Software's Gaming > Graphics page does; turn it off there or here.",
+                        "A geracao de frames do driver Radeon (RX 6000 ou mais recente): um frame inventado entre dois do jogo, cerca do dobro dos FPS mostrados. A AMD liga-o para todos os jogos de uma vez, como a pagina Jogos > Graficos do AMD Software; desliga-se la ou aqui."),
+                FixText = L("Turn on", "Ligar"),
+                Check = () => { if (!hasRadeon) return -1; afmfState = AmdFluidMotion.Ask("status"); return afmfState == "on" ? 1 : afmfState == "off" ? 0 : afmfState == "unsupported" ? -1 : ThrowCheck(afmfState); },
+                Applies = () => hasRadeon,
+                Fix = () => { afmfState = AmdFluidMotion.Ask("on"); Log("AMD Fluid Motion Frames: " + afmfState); return afmfState == "on"; },
+                Auto = false,
             });
             steps.Add(new Step {
                 Title = "Resizable BAR",

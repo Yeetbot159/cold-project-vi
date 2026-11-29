@@ -126,6 +126,11 @@ fermé le jeu faute de mémoire (RAM plus mémoire virtuelle).
 suite). Le DLSS, la génération d'images et la limite de FPS du F1 sont gardés et s'appliquent au prochain JOUER (le lanceur
 les laissait de côté). Les logs du jeu sont activés par défaut (voir le tableau plus bas).
 
+**0.3.37 :** plus de cœurs du processeur pour tous, selon le PC (3/4 des cœurs logiques, au moins 4 laissés au jeu, de 2
+à 24 ; c'était la moitié, 12 au plus, et seulement avec More CPU cores) : sur un Ultra 9 275HX en conduisant, 24,2 FPS au
+lieu de 23,4 et le dixième le plus lent 23,6 au lieu de 19,3. Radeon RX 6000 et plus récentes : AMD Fluid Motion Frames
+depuis la page Setup (ADLX d'AMD, expérimental, pas encore essayé sur une Radeon).
+
 ## Progression sur l'échelle de PortWatch VI
 
 **Environ 79 %** (27/11/2026 : le portable de l'auteur, RTX 5070 Ti, et des joueurs à 30 fps stables). L'échelle de PortWatch :

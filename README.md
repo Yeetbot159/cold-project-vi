@@ -147,6 +147,11 @@ in both repositories and says when a 16 GB PC closed the game for lack of memory
 frame generation and frame rate cap are kept and apply at the next PLAY (the launcher used to leave them out). Game logs
 are on by default (see the table below).
 
+**0.3.37:** more CPU cores for everyone, by the PC's logical cores (three quarters, at least 4 left to the game, 2 to 24;
+it was half, at most 12, and only with More CPU cores): on an Ultra 9 275HX driving, 24.2 FPS in place of 23.4 and the
+slowest tenth of frames 23.6 in place of 19.3. Radeon RX 6000 and newer: AMD Fluid Motion Frames from the Setup page
+(AMD's ADLX, experimental, not yet tried on a Radeon by us).
+
 ## Progress on PortWatch VI's scale
 
 **About 79 %** (27/11/2026: the author's RTX 5070 Ti laptop, and players reporting a steady 30 fps). PortWatch's scale: up to 50 %,

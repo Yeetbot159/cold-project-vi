@@ -124,6 +124,11 @@ O launcher procura updates nos dois repositórios e avisa quando um PC de 16 GB 
 O DLSS, a geração de frames e o limite de FPS do F1 ficam guardados e aplicam-se no próximo JOGAR (o launcher deixava-os
 de fora). As logs do jogo vêm ligadas por defeito (ver a tabela abaixo).
 
+**0.3.37:** mais núcleos do processador para todos, conforme o PC (3/4 dos núcleos lógicos, pelo menos 4 livres para o
+jogo, de 2 a 24; era metade, no máximo 12, e só com More CPU cores): num Ultra 9 275HX a conduzir, 24,2 FPS em vez de 23,4
+e os 10 % de frames mais lentos 23,6 em vez de 19,3. Radeon RX 6000 ou mais recente: AMD Fluid Motion Frames na página
+Setup (ADLX da AMD, experimental, ainda não testado numa Radeon).
+
 ## Progresso na escala do PortWatch VI
 
 **Cerca de 79 %** (27/11/2026: o portátil do autor, RTX 5070 Ti, e jogadores com 30 fps estáveis). A escala do PortWatch: até 50 %,

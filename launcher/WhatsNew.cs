@@ -19,6 +19,10 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.37",
+            "  •  More CPU cores for everyone, by how many your PC has (3/4 of them, 4 left for the game): fewer slow frames.",
+            "  •  Radeon: AMD Fluid Motion Frames can be turned on from the Setup page (experimental).",
+            "",
             "IN 0.3.36",
             "  •  F1's DLSS, frame generation and frame rate cap are kept: they apply at the next PLAY (the launcher ignored them before).",
             "",
@@ -182,6 +186,10 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.37",
+            "  •  Mais nucleos do processador para todos, conforme o PC (3/4 deles, 4 livres para o jogo): menos frames lentos.",
+            "  •  Radeon: o AMD Fluid Motion Frames pode ser ligado na pagina Setup (experimental).",
+            "",
             "NA 0.3.36",
             "  •  O DLSS, a geracao de frames e o limite de FPS do F1 ficam guardados: aplicam-se no proximo JOGAR (o launcher ignorava-os).",
             "",
@@ -345,6 +353,10 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.37",
+            "  •  Plus de cœurs du processeur pour tous, selon le PC (3/4, 4 laissés au jeu) : moins d'images lentes.",
+            "  •  Radeon : AMD Fluid Motion Frames peut être activé depuis la page Setup (expérimental).",
+            "",
             "DANS LA 0.3.36",
             "  •  Le DLSS, la génération d'images et la limite de FPS du F1 sont gardés : ils s'appliquent au prochain JOUER (le lanceur les ignorait).",
             "",

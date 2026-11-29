@@ -38,6 +38,8 @@ namespace VIctoryLauncher
             if (args.Contains("--pagefile")) return LauncherForm.SetManagedPagefile() ? 0 : 1;
             // The Setup page's "Resizable BAR in the NVIDIA driver", run as administrator (the driver asks for it).
             if (args.Contains("--rebar-profile")) return SmoothMotion.SetRebar(true) == null ? 0 : 1;
+            // AMD Fluid Motion Frames through ADLX, in a process of its own (AmdFluidMotion.cs).
+            if (args.Contains("--afmf")) return AmdFluidMotion.Child(args);
             // After an update: the launcher it replaced ends first (it still holds the one-launcher lock).
             int wait = Array.IndexOf(args, "--wait-pid");
             int pid;
@@ -2137,12 +2139,14 @@ namespace VIctoryLauncher
             // DLSS Frame Generation or FSR 3 (Hardware.cs): over the preset's upscaler, so after its scale is known.
             VendorFrameGen(e);
             set("VICTORY_VRAM_RESERVE", reserveBox.Checked ? "max" : "0");
-            if (cpuBox.Checked)
-            {
-                // Half the logical cores for the copy and refresh helpers (2-12), the write watch asked early.
-                set("VICTORY_WIDE_THREADS", Math.Max(2, Math.Min(12, Environment.ProcessorCount / 2)).ToString());
-                set("VICTORY_ASK_EARLY", "2");
-            }
+            // The copy and refresh helpers by the PC's logical cores, for everyone: three quarters, at least 4 left to
+            // the title's own threads, 2 to 24 (12 -> 8, 16 -> 12, 20 -> 15, 24 -> 18, 32 -> 24). Half of them, at most
+            // 12, until 0.3.37: on the author's 24 (Ultra 9 275HX, Beefy PC mode, driving the boat) 18 in place of 12
+            // gave 24.2 FPS in place of 23.4 and the slowest tenth of frames 23.6 in place of 19.3 (runs w18, drv1).
+            // The refreshes on several threads were 20 ms a frame on an i7-12700 with 10 (VI-MTG9-WHY9).
+            set("VICTORY_WIDE_THREADS", WideThreads(Environment.ProcessorCount).ToString());
+            // More CPU cores: the write watch asked early, by a thread of its own.
+            if (cpuBox.Checked) set("VICTORY_ASK_EARLY", "2");
             // (Anti-stretch, VICTORY_RELAY=1 + VICTORY_CARD_STEPS=0, is off for everyone: on edupode's RTX 5070 Ti it
             // turned the whole picture cyan and dark without bringing faces back, and an RTX 4070 player ran at
             // 2-3 FPS with it, 27/11/2026. The box is hidden; a saved quality=1 is ignored.)
@@ -2278,6 +2282,8 @@ namespace VIctoryLauncher
                 said("VICTORY_FPS_MAX", x >= 1000 ? "none" : x.ToString());
             }
         }
+
+        internal static int WideThreads(int logical) { return Math.Max(2, Math.Min(24, Math.Min(logical * 3 / 4, logical - 4))); }
 
         const int RestartExitCode = 75;
 
