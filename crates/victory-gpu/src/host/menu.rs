@@ -564,6 +564,7 @@ fn corner_list() -> Vec<Line> {
         super::marks::CORNER_CONTROLS => Some(&super::marks::CONTROLS[..]),
         super::marks::CORNER_HELP => Some(&super::marks::HELP[..]),
         super::marks::CORNER_FAQ => Some(&super::marks::FAQ[..]),
+        super::marks::CORNER_HIDDEN => return Vec::new(),
         _ => None,
     };
     if let Some(lines) = shown {
@@ -573,10 +574,12 @@ fn corner_list() -> Vec<Line> {
             .map(|(i, text)| Line::plain(text, if i == 0 { Tone::White } else { Tone::Muted }, Tone::Black))
             .collect();
     }
-    super::marks::list()
+    let mut lines: Vec<Line> = super::marks::list()
         .into_iter()
         .map(|(text, just)| Line::plain(&text, if just { Tone::Live } else { Tone::Muted }, Tone::Black))
-        .collect()
+        .collect();
+    lines.extend(super::marks::KEYS_FOOTER.iter().map(|text| Line::plain(text, Tone::White, Tone::Black)));
+    lines
 }
 
 /// The corner's lines while the menu is closed: the frame rate, and under it how to mark a problem (green
@@ -591,14 +594,17 @@ fn corner_lines() -> Option<Vec<Line>> {
         "KEYS: ON FOOT (CAPS LOCK: DRIVING)"
     };
     // The function keys, so players find the menu, the controls, the numbers and a free mouse.
+    // (Two lines: the box is COLUMNS wide, and one line of all seven was cut at F6.)
     let f_keys = if crate::MOUSE_FREE.load(Ordering::Relaxed) {
-        "F1 MENU  F2 CONTROLS  F3 STATS  F4 TAKE MOUSE  F5 HELP  F6 FAQ"
+        "F1 MENU  F2 CONTROLS  F3 STATS  F4 TAKE MOUSE"
     } else {
-        "F1 MENU  F2 CONTROLS  F3 STATS  F4 FREE MOUSE  F5 HELP  F6 FAQ"
+        "F1 MENU  F2 CONTROLS  F3 STATS  F4 FREE MOUSE"
     };
+    let f_keys_more = "F5 HELP  F6 FAQ  F7 HIDE OR SHOW THE LIST";
     Some(vec![
         Line::plain(&fps, Tone::White, Tone::Black),
         Line::plain(f_keys, Tone::Muted, Tone::Black),
+        Line::plain(f_keys_more, Tone::Muted, Tone::Black),
         Line::plain(keys, Tone::Muted, Tone::Black),
         Line::plain(&mark, if recorded { Tone::Live } else { Tone::Muted }, Tone::Black),
     ])
@@ -1378,7 +1384,23 @@ impl Menu {
             let lh = ((marks_list.len() as u32 * CELL.1 + 2 + RIM) * scale).min(height);
             (top, lw, lh)
         });
-        let (w, h) = (w.min(width), h.min(height));
+        // Everything within the back buffer as it is and within the picture: `width` and `height` are the output
+        // mode's, which the back buffer can be smaller than (a 720p output in a 1080p mode). A copy past either
+        // makes the whole list invalid and the game stop (0.3.32-0.3.38 on laptops: "a host command list did not
+        // close (The parameter is incorrect)" in the first second, VI-TAG4-B9Q8 and others, 29/11/2026).
+        let (back_w, back_h) = {
+            // SAFETY: a live resource.
+            let desc = unsafe { back.GetDesc() };
+            (u32::try_from(desc.Width).unwrap_or(u32::MAX), desc.Height)
+        };
+        let (pic_w, pic_h) = size(scale);
+        let (width, height) = (width.min(back_w), height.min(back_h));
+        let (w, h) = (w.min(width).min(pic_w), h.min(height).min(pic_h));
+        let list_part = list_part.and_then(|(top, lw, lh)| {
+            let lw = lw.min(pic_w);
+            let lh = lh.min(pic_h.saturating_sub(top)).min(back_h);
+            (top < pic_h && lh > 0 && lw + w <= back_w).then_some((top, lw, lh))
+        });
         let (x, y) = if line.is_some() { (0, 0) } else { ((width - w) / 2, (height - h) / 2) };
         let list = &list.list;
         // SAFETY: an open list and live resources; the box lies within both.
@@ -1407,15 +1429,10 @@ impl Menu {
             };
             let part = D3D12_BOX { left: 0, top: 0, front: 0, right: w, bottom: h, back: 1 };
             list.CopyTextureRegion(&to, x, y, 0, &from, Some(&part));
-            // The list in the top right corner, when it fits beside the left lines.
-            // (At the picture's own right edge: `width` is the output mode's, which a borderless window at the
-            // screen's size is wider than.)
-            let back_width = (back.GetDesc().Width as u32).max(width);
-            if let Some((top, lw, lh)) = list_part
-                && lw + w <= back_width
-            {
+            // The list in the top right corner of the back buffer, when it fits beside the left lines.
+            if let Some((top, lw, lh)) = list_part {
                 let part = D3D12_BOX { left: 0, top, front: 0, right: lw, bottom: top + lh, back: 1 };
-                list.CopyTextureRegion(&to, back_width - lw, 0, 0, &from, Some(&part));
+                list.CopyTextureRegion(&to, back_w - lw, 0, 0, &from, Some(&part));
             }
         }
     }

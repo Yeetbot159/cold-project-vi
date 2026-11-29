@@ -135,6 +135,9 @@ depuis la page Setup (ADLX d'AMD, expérimental, pas encore essayé sur une Rade
 génération d'images automatique à la place de VIctory 2X (6 parties Radeon sur 13 avec VIctory 2X ont fini carte retirée) ;
 désactivé jusqu'à ce que le joueur l'active. 20 threads sur 24 ont mesuré moins bien que 18 : 3/4 avec 4 laissés reste.
 
+**0.3.39 :** corrigé l'arrêt dans la première seconde sur les portables avec mise à l'échelle (la liste du coin était
+copiée hors d'un back buffer plus étroit). La liste en haut à droite dit ce que font F1-F7 ; F7 la cache.
+
 ## Progression sur l'échelle de PortWatch VI
 
 **Environ 79 %** (27/11/2026 : le portable de l'auteur, RTX 5070 Ti, et des joueurs à 30 fps stables). L'échelle de PortWatch :

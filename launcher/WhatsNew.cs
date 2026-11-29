@@ -19,6 +19,10 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.39",
+            "  •  Fixed: on laptops with Windows scaling (125 %), the game stopped in its first second (\"a host command list did not close\").",
+            "  •  The list in the top right says what F1-F7 do; F7 hides it and shows it again. The F3 panel lists the keys too.",
+            "",
             "IN 0.3.38",
             "  •  F5 is now help for the controls (W does not drive: Caps Lock on and try again; keys that do nothing; a stuck mouse).",
             "  •  F6: questions and tips (low FPS, slow first minutes, black textures, settings, a frozen or crashed game, saves).",
@@ -191,6 +195,10 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.39",
+            "  •  Corrigido: em portateis com escala do Windows (125 %), o jogo parava no primeiro segundo (\"a host command list did not close\").",
+            "  •  A lista do canto superior direito diz o que fazem F1-F7; o F7 esconde-a e volta a mostra-la. O painel F3 tambem lista as teclas.",
+            "",
             "NA 0.3.38",
             "  •  O F5 passa a ser a ajuda dos controlos (o W nao conduz: Caps Lock ligado e tenta outra vez; teclas que nao fazem nada; rato preso).",
             "  •  F6: perguntas e dicas (FPS baixos, primeiros minutos lentos, texturas pretas, definicoes, jogo congelado ou que fechou, saves).",
@@ -363,6 +371,10 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.39",
+            "  •  Corrigé : sur les portables avec la mise à l'échelle de Windows (125 %), le jeu s'arrêtait dans sa première seconde.",
+            "  •  La liste en haut à droite dit ce que font F1-F7 ; F7 la cache et la remontre. Le panneau F3 liste aussi les touches.",
+            "",
             "DANS LA 0.3.38",
             "  •  F5 devient l'aide des commandes (W ne conduit pas : Verr. Maj allumé et réessaie ; touches sans effet ; souris bloquée).",
             "  •  F6 : questions et conseils (FPS bas, premières minutes lentes, textures noires, réglages, jeu figé ou fermé, sauvegardes).",

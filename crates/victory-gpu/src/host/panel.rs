@@ -30,7 +30,7 @@ const GLYPH: (u32, u32) = (5, 7);
 const CELL: (u32, u32) = (6, 9);
 /// Characters in a line, lines, and the box's rim in dots.
 const COLUMNS: u32 = 40;
-const LINES: u32 = 22;
+const LINES: u32 = 24;
 const RIM: u32 = 3;
 
 /// The texts are put into one of these in turn: the card reads the others,
@@ -263,6 +263,8 @@ fn text(c: &[f64; COUNTERS], ms: f64, worst: f64, cost: f64, host: &Host) -> Vec
     ]
     .into_iter()
     .chain(super::marks::list().into_iter().map(|(line, just)| if just { format!("> {line}") } else { line }))
+    // The function keys too: with this panel the corner's own key line is not shown.
+    .chain(super::marks::KEYS_FOOTER[..2].iter().map(|s| (*s).to_owned()))
     .collect()
 }
 

@@ -80,6 +80,12 @@ pub(super) static CORNER: std::sync::atomic::AtomicU8 = std::sync::atomic::Atomi
 pub(super) const CORNER_CONTROLS: u8 = 1;
 pub(super) const CORNER_HELP: u8 = 2;
 pub(super) const CORNER_FAQ: u8 = 3;
+/// F7: nothing in that corner (F7 again: the marks).
+pub(super) const CORNER_HIDDEN: u8 = 4;
+
+/// Under the marks: what the function keys do, and how to hide the list (asked for, 29/11/2026: players saw the
+/// list and not how to put it away, nor the free mouse).
+pub(super) const KEYS_FOOTER: [&str; 3] = ["F1 MENU  F2 CONTROLS  F3 STATS", "F4 FREE MOUSE  F5 HELP  F6 FAQ", "F7 HIDES THIS LIST, F7 AGAIN SHOWS IT"];
 
 /// F5: when the controls do not work, what to do (the commonest questions on Discord: W that does not
 /// drive, a stuck mouse, keys that do nothing). edupode, 29/11/2026: "carregar no capslock e tentar dnv".
@@ -210,10 +216,10 @@ fn watch_keys() {
     let mut keys = [false; 9];
     let mut said_not_in_front = false;
     // F2 the controls, F5 their help, F6 the FAQ: each shown and hidden, one at a time in the corner.
-    let mut held = [false; 3];
+    let mut held = [false; 4];
     loop {
         std::thread::sleep(KEYS_EVERY);
-        for (i, (vk, list)) in [(0x71u16, CORNER_CONTROLS), (0x74, CORNER_HELP), (0x75, CORNER_FAQ)].into_iter().enumerate() {
+        for (i, (vk, list)) in [(0x71u16, CORNER_CONTROLS), (0x74, CORNER_HELP), (0x75, CORNER_FAQ), (0x76, CORNER_HIDDEN)].into_iter().enumerate() {
             let now = down(vk) && ours_in_front();
             if now && !held[i] {
                 let shown = CORNER.load(Ordering::Relaxed);
@@ -381,7 +387,7 @@ mod tests {
 
     #[test]
     fn the_controls_fit_the_corner() {
-        for line in CONTROLS.iter().chain(&HELP).chain(&FAQ) {
+        for line in CONTROLS.iter().chain(&HELP).chain(&FAQ).chain(&KEYS_FOOTER) {
             assert!(line.len() <= 40, "{line}");
         }
     }
