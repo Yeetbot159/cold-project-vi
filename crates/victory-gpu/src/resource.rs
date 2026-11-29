@@ -2025,7 +2025,9 @@ pub(crate) fn room_lately() -> bool {
     if last >> 1 == tenth {
         return last & 1 != 0;
     }
-    let room = room(crate::host::host().and_then(|h| h.video_memory()));
+    // Both segments: a host copy of a texture is made on the card and staged in the PC's memory shared
+    // with it, so a segment with nothing left refuses the copies it would have staged.
+    let room = room(crate::host::host().and_then(|h| h.video_memory())) && crate::residency::shared_room_now();
     LAST.store((tenth << 1) | u64::from(room), Relaxed);
     room
 }

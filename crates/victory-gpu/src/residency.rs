@@ -79,15 +79,58 @@ pub(crate) fn admit_texture_pass(bake: bool) -> bool {
     has_upload_reserve(sample_commit(now), bake)
 }
 
+// The PC's memory shared with the card is a segment of its own, where upload heaps are billed, and it is
+// less than half the card's on a 16 GB PC: 7,413 MB against 15,419 MB (session-20261129-122750.log). The
+// commit sample above says nothing about it, so a session grew its staging to 9,067 MB of write-combined
+// upload memory while 33 GB of commit was still free, and every allocation after that was refused.
+static NEXT_SHARED_SAMPLE: AtomicU64 = AtomicU64::new(0);
+static SHARED: [AtomicU64; 2] = [AtomicU64::new(0), AtomicU64::new(0)];
+static SHARED_KNOWN: AtomicBool = AtomicBool::new(false);
+
+/// The shared segment's budget and what is in use in it, sampled as often as the commit is.
+fn sample_shared(now: u64) -> Option<[u64; 2]> {
+    let next = NEXT_SHARED_SAMPLE.load(Ordering::Relaxed);
+    if now >= next
+        && NEXT_SHARED_SAMPLE
+            .compare_exchange(next, now.saturating_add(250), Ordering::Relaxed, Ordering::Relaxed)
+            .is_ok()
+        && let Some([_, _, budget, in_use]) = crate::host::host().and_then(|h| h.video_memory())
+    {
+        SHARED[0].store(budget, Ordering::Relaxed);
+        SHARED[1].store(in_use, Ordering::Relaxed);
+        SHARED_KNOWN.store(true, Ordering::Relaxed);
+    }
+    SHARED_KNOWN
+        .load(Ordering::Relaxed)
+        .then(|| [SHARED[0].load(Ordering::Relaxed), SHARED[1].load(Ordering::Relaxed)])
+}
+
+/// The line the shared segment's use is weighed against: its budget less what our own uploads and the
+/// system still need, never under 90 % of it (the shape of the card's own, `resource::line_for`).
+fn shared_line(budget: u64) -> u64 {
+    budget.saturating_sub((768 * MIB).max(budget / 20)).max(budget / 100 * 90)
+}
+
+/// Whether the shared segment has room for more of ours. Nothing known about it answers yes: a card whose
+/// DXGI query fails must not lose its textures.
+fn has_shared_room(shared: Option<[u64; 2]>) -> bool {
+    shared.is_none_or(|[budget, in_use]| budget == 0 || in_use <= shared_line(budget))
+}
+
 /// Whether the staging allocator may commit a brand-new OS upload buffer
 /// (reusing existing free ranges in already-committed pool blocks stays open
-/// whenever `admit_texture_pass` is true).
+/// whenever `admit_texture_pass` is true), which the shared segment must also have room for.
 pub(crate) fn allow_staging_growth(bake: bool) -> bool {
     let now = crate::host::coarse_ms();
     if now < RETRY_UPLOAD_AT.load(Ordering::Relaxed) {
         return false;
     }
-    has_growth_reserve(sample_commit(now), bake)
+    has_growth_reserve(sample_commit(now), bake) && has_shared_room(sample_shared(now))
+}
+
+/// [`has_shared_room`] as of the last sample: for the host copies of textures, which need a staging slice.
+pub(crate) fn shared_room_now() -> bool {
+    has_shared_room(sample_shared(crate::host::coarse_ms()))
 }
 
 pub(crate) fn limited_host_ram() -> bool {
@@ -191,6 +234,24 @@ mod tests {
             assert_eq!(has_upload_reserve(commit, false), lookahead);
             assert_eq!(has_growth_reserve(commit, false), growth);
         }
+    }
+
+    #[test]
+    fn the_shared_segment_is_weighed_where_upload_heaps_are_billed() {
+        // (The failing session: 7,571 MB in use of a 7,413 MB shared budget, and the card's own segment half
+        // empty — the guard it was weighed against said 5,822 MB of 15,419 MB and let staging grow to 9 GB.)
+        assert!(!has_shared_room(Some([7_413 * MIB, 7_571 * MIB])));
+        // Over the line, under the budget: refused too, so the last blocks of room are kept back.
+        assert!(!has_shared_room(Some([7_413 * MIB, 7_000 * MIB])));
+        // A healthy machine: the same headroom this allowed before, and a bigger one.
+        assert!(has_shared_room(Some([7_413 * MIB, 2_000 * MIB])));
+        assert!(has_shared_room(Some([15_419 * MIB, 6_000 * MIB])));
+        // Nothing known (DXGI refused the query): nothing changes.
+        assert!(has_shared_room(None));
+        // The line keeps 768 MB or a twentieth back, never under 90 % of the budget.
+        assert_eq!(shared_line(7_413 * MIB), (7_413 * MIB) / 100 * 90);
+        assert_eq!(shared_line(2_000 * MIB), 1_800 * MIB);
+        assert_eq!(shared_line(40_000 * MIB), 38_000 * MIB);
     }
 
     #[test]
