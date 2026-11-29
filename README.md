@@ -173,6 +173,9 @@ about a third fewer FPS. A crash report names the pipelines being made (the RX 9
 **0.3.43:** the F3 panel shows the game's and the PC's CPU, free RAM, commit left, and two-minute graphs of FPS, CPU,
 RAM and VRAM (tikD1337).
 
+**0.3.44:** the FPS of 0.3.40 back: the stretched-faces fix (on in 0.3.41-0.3.43) cut FPS in half on many PCs and is
+off, F1's FIX STRETCHED FACES turns it on. A DLSS model saved by another launcher ("auto") no longer stops the start.
+
 ## Progress on PortWatch VI's scale
 
 **About 79 %** (27/11/2026: the author's RTX 5070 Ti laptop, and players reporting a steady 30 fps). PortWatch's scale: up to 50 %,

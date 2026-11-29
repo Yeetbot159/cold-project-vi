@@ -152,6 +152,9 @@ lumière, environ un tiers de FPS en moins. Un rapport de plantage nomme les pip
 **0.3.43 :** le panneau F3 montre le CPU du jeu et du PC, la RAM libre, le commit restant et des graphiques de 2 minutes
 de FPS, CPU, RAM et VRAM (tikD1337).
 
+**0.3.44 :** les FPS de la 0.3.40 reviennent : la correction des visages étirés (active en 0.3.41-0.3.43) divisait les
+FPS par deux sur beaucoup de PC et est coupée, le FIX STRETCHED FACES du F1 la rallume. Un modèle DLSS d'un autre lanceur (« auto ») n'empêche plus le démarrage.
+
 ## Progression sur l'échelle de PortWatch VI
 
 **Environ 79 %** (27/11/2026 : le portable de l'auteur, RTX 5070 Ti, et des joueurs à 30 fps stables). L'échelle de PortWatch :

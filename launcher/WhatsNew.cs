@@ -19,6 +19,10 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.44",
+            "  •  The FPS of 0.3.40 back: the stretched-faces fix that cost a quarter to half of the FPS is off, F1's FIX STRETCHED FACES turns it on.",
+            "  •  The game starts again with a DLSS model another launcher saved (\"auto\").",
+            "",
             "IN 0.3.43",
             "  •  F3 panel: the game's and the PC's CPU, free RAM, commit left, and 2-minute graphs of FPS, CPU, RAM and VRAM.",
             "",
@@ -209,6 +213,10 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.44",
+            "  •  Os FPS da 0.3.40 de volta: a correcao das caras esticadas, que custava um quarto a metade dos FPS, fica desligada; o F1 liga-a (FIX STRETCHED FACES).",
+            "  •  O jogo volta a arrancar com um modelo DLSS guardado por outro launcher (\"auto\").",
+            "",
             "NA 0.3.43",
             "  •  Painel F3: CPU do jogo e do PC, RAM livre, commit restante e graficos de 2 minutos de FPS, CPU, RAM e VRAM.",
             "",
@@ -399,6 +407,10 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.44",
+            "  •  Les FPS de la 0.3.40 reviennent : la correction des visages étirés, qui coûtait un quart à la moitié des FPS, est coupée ; F1 la rallume (FIX STRETCHED FACES).",
+            "  •  Le jeu redémarre avec un modèle DLSS enregistré par un autre lanceur (\"auto\").",
+            "",
             "DANS LA 0.3.43",
             "  •  Panneau F3 : CPU du jeu et du PC, RAM libre, commit restant, et graphiques de 2 minutes de FPS, CPU, RAM et VRAM.",
             "",

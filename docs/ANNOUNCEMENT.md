@@ -1,6 +1,6 @@
 ## Julia's Launcher {tag} is out 🚀
 **Smooth, more FPS, textures that load**
-🧑 **Characters fixed:** no more stretched "spaghetti" faces and arms in cutscenes, no faces in coloured specks or with only eyes and teeth, hair and beards whole.
+🚀 **FPS back to 0.3.40:** the stretched-faces fix cut FPS in half on many PCs, so it is off; F1 FIX STRETCHED FACES turns it on. Faces no longer in specks or only eyes and teeth.
 🩹 **Laptops:** the game no longer stops in its first second with Windows scaling on.
 🧊 **Far fewer stutters:** 5-6 short hitches a session instead of 25-88, and no more freezes of up to 2 seconds.
 ☀️ **F1 RAY TRACING works now:** better light, about a third fewer FPS (strong PCs).

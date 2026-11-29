@@ -1,7 +1,7 @@
-## Julia's Launcher 0.3.43 já saiu 🚀
+## Julia's Launcher 0.3.44 já saiu 🚀
 
 **Fluido, mais FPS, texturas que carregam**
-🧑 **Personagens corrigidas:** acabaram as caras e braços esticados ("esparguete") nas cutscenes, as caras em pontinhos coloridos ou só com olhos e dentes; cabelo e barbas inteiros.
+🚀 **FPS da 0.3.40 de volta:** a correção das caras esticadas cortava os FPS para metade em muitos PCs, por isso fica desligada; o F1 liga-a (FIX STRETCHED FACES). As caras já não ficam em pontinhos nem só com olhos e dentes.
 🧊 **Muito menos engasgos:** 5-6 curtos por sessão em vez de 25-88, e acabaram os congelamentos de até 2 segundos.
 ⚡ **Todos os presets atualizados.** Duas definições antigas travavam os presets fracos: os buffers do jogo fora da placa gráfica, e texturas carregadas só em parte. **O Ultra baixo passou de 7 para 28 FPS** no mesmo PC, com todas as texturas inteiras e menos VRAM e RAM.
 
