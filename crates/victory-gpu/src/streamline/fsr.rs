@@ -306,7 +306,30 @@ fn live() -> std::sync::MutexGuard<'static, Option<Live>> {
     LIVE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// `VICTORY_FSR_FRAMEGEN=1`.
+/// Whether AMD's frame generation will present through FidelityFX's own swap chain
+/// (`VICTORY_FSR_FRAMEGEN=1`): asked for, its files in, and DLSS Frame Generation not taking
+/// the presents (the same test [`swap_chain`] makes).
+pub(crate) fn interpolates() -> bool {
+    !UNFIT.load(Acquire) && asked_from_env() && FFX.get().is_some_and(|ffx| ffx.framegen.is_some()) && !super::FG_READY.load(Acquire)
+}
+
+/// The window has no place for a generation the size of the frame: its shape is not the frame's.
+static UNFIT: AtomicBool = AtomicBool::new(false);
+
+/// The window's size and the frame's disagree in shape: the effect must present into the buffers
+/// it interpolates, so frame generation goes rather than writing a generation into a stretched
+/// buffer (the composer letterboxes the frame instead).
+pub(crate) fn unfit(window: [u32; 2], frame: [u32; 2]) {
+    if UNFIT.swap(true, Acquire) {
+        return;
+    }
+    tracing::info!(
+        window = ?window,
+        frame = ?frame,
+        "FSR frame generation stays off: the window's shape is not the frame's, and a generation written into a stretched buffer is a smear"
+    );
+}
+
 pub(crate) fn asked_from_env() -> bool {
     std::env::var("VICTORY_FSR_FRAMEGEN").is_ok_and(|v| v.trim() == "1")
 }

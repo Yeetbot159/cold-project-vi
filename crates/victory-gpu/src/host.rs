@@ -10840,7 +10840,18 @@ impl Host {
             None => window(width, height)?,
         };
         self.log_video_memory("right before the swap chain is made");
-        let out = presented_size(hwnd, (width, height));
+        // AMD's frame generation interpolates exactly what is presented: FidelityFX's frame
+        // interpolation writes into the swap chain's buffers, and thanks to 2026-11-29 it was
+        // made for the title's own size (1920x1080) while presenting into a borderless
+        // 2560x1440 buffer -- the effect and its buffers did not agree. With it, the buffers are
+        // the frame's size and the window scales them (the copy is also one instead of a fit).
+        let wanted = presented_size(hwnd, (width, height));
+        if crate::streamline::fsr::interpolates()
+            && (wanted.0 as f32 / wanted.1.max(1) as f32 - width as f32 / height.max(1) as f32).abs() > 0.01
+        {
+            crate::streamline::fsr::unfit([wanted.0, wanted.1], [width, height]);
+        }
+        let out = if crate::streamline::fsr::interpolates() { (width, height) } else { wanted };
         // SAFETY: plain object creation for our window.
         unsafe {
             let factory: IDXGIFactory2 = CreateDXGIFactory2(DXGI_CREATE_FACTORY_FLAGS(0))?;
