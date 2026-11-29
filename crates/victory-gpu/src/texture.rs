@@ -2461,6 +2461,7 @@ mod mapping_change_tests {
     /// A read taken with no change under way is the texture's.
     #[test]
     fn a_read_with_no_change_across_it_is_kept() {
+        let _epoch_alone = crate::watch::epoch_alone();
         let since = mapping_epoch();
         assert!(steadied(since));
         assert_eq!(after_read(since, 0), ReadAgain::Keep);
@@ -2472,6 +2473,7 @@ mod mapping_change_tests {
     /// second it goes to the waiting path.
     #[test]
     fn a_read_across_a_change_of_mapping_is_thrown_away_then_retried() {
+        let _epoch_alone = crate::watch::epoch_alone();
         let since = mapping_epoch();
         let change = crate::watch::test_change();
         // The change began: the epoch is odd, and what it shows is in flux.
@@ -2490,10 +2492,38 @@ mod mapping_change_tests {
         assert_eq!(after_read(now, 0), ReadAgain::Keep);
     }
 
+    /// The epoch is the process's, not the thread's: a change another thread holds is a change this thread's
+    /// read sees, which is why a test that needs nothing changing holds [`crate::watch::epoch_alone`] first
+    /// and why every test that holds a change holds it too. (These failed under a busy suite for exactly
+    /// that: `land`'s and `shadow`'s change tests were under way inside their reads.)
+    #[test]
+    fn a_change_another_thread_holds_is_a_change_this_read_sees() {
+        let _epoch_alone = crate::watch::epoch_alone();
+        let since = mapping_epoch();
+        assert!(steadied(since));
+        let held = std::sync::Arc::new(std::sync::Barrier::new(2));
+        let (began, wait) = std::sync::mpsc::channel();
+        let other = {
+            let held = held.clone();
+            std::thread::spawn(move || {
+                let _change = crate::watch::test_change();
+                began.send(()).unwrap();
+                held.wait();
+            })
+        };
+        wait.recv().unwrap();
+        assert!(!steadied(since), "a change another thread holds is under way for this one");
+        assert_eq!(after_read(since, 0), ReadAgain::Again);
+        held.wait();
+        other.join().unwrap();
+        assert!(steadied(mapping_epoch()), "the change ended: the epoch is even again");
+    }
+
     /// A change that begins and ends inside the read is straddled just the same: the
     /// epoch came back to a different number, which is what the check compares.
     #[test]
     fn a_change_that_ends_inside_the_read_moves_the_epoch() {
+        let _epoch_alone = crate::watch::epoch_alone();
         let since = mapping_epoch();
         drop(crate::watch::test_change());
         assert!(!steadied(since));

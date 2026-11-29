@@ -2675,6 +2675,19 @@ pub(crate) fn test_change() -> TestChange {
     TestChange(0)
 }
 
+/// The epoch is the process's, as the runtime's changes are, so a test that holds one moves it for every
+/// other test's read: those that hold a change and those that read it expecting nothing to be changing take
+/// this in turn. (Two of `texture`'s guard tests failed under a busy suite for exactly that: another test's
+/// change was under way inside their reads.)
+#[cfg(test)]
+static EPOCH_TESTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// [`EPOCH_TESTS`]: held for as long as a test either holds a change or needs the epoch to hold still.
+#[cfg(test)]
+pub(crate) fn epoch_alone() -> std::sync::MutexGuard<'static, ()> {
+    EPOCH_TESTS.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 thread_local! {
     /// This thread holds [`Remapping`]; and put blocks in
     /// [`Guards::changing`].
@@ -3524,6 +3537,7 @@ mod tests {
     /// the runtime has begun to change; after that it is again.
     #[test]
     fn what_is_left_alone_is_no_known_hole() {
+        let _epoch_alone = crate::watch::epoch_alone();
         let p = placeholder(3);
         let known = |block: usize| published(p + block * BLOCK, p + (block + 1) * BLOCK);
         let ask = || writes(p, p + 3 * BLOCK, true).expect("as a view");
@@ -3564,6 +3578,7 @@ mod tests {
     /// begun to unmap: no note of it stays behind.
     #[test]
     fn nothing_is_guarded_between_our_forgetting_it_and_its_unmapping() {
+        let _epoch_alone = crate::watch::epoch_alone();
         use windows_sys::Win32::System::Memory::{CreateFileMappingW, FILE_MAP_WRITE, MapViewOfFile, UnmapViewOfFile};
         // SAFETY: a pagefile section of a block, mapped read-write.
         let view = unsafe {
@@ -4580,6 +4595,7 @@ mod tests {
     /// count as written wherever else they are shown.
     #[test]
     fn a_view_being_split_leaves_its_pages_unguarded_elsewhere() {
+        let _epoch_alone = crate::watch::epoch_alone();
         const SIZE: usize = 3 * BLOCK;
         let (section, one, two) = two_views(SIZE);
         let pages: Vec<usize> = (0..3).map(|k| one / PAGE + k).collect();
@@ -4791,6 +4807,7 @@ mod mapping_tests {
     /// a read in place waits for a change of mapping.
     #[test]
     fn reads_in_place_and_remappings_wait_for_each_other() {
+        let _epoch_alone = crate::watch::epoch_alone();
         // A reader holds; the change does not begin until it lets go.
         let changed = Arc::new(AtomicBool::new(false));
         let reading = title_memory_reading();
@@ -4908,6 +4925,7 @@ mod many_askers_tests {
     /// view and of three, resting and not.
     #[test]
     fn no_write_is_lost_when_faults_take_no_lock() {
+        let _epoch_alone = crate::watch::epoch_alone();
         const ALL: u32 = u32::MAX;
         const HALF: u32 = 0x5555_5555;
         writes_to_views_are_not_lost::<1>(0, ALL);
