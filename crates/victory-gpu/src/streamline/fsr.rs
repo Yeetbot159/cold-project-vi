@@ -20,7 +20,7 @@
 
 use std::ffi::{CStr, c_void};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::*};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::*};
 use std::sync::{Mutex, OnceLock};
 
 use windows::Win32::Foundation::HWND;
@@ -1188,29 +1188,14 @@ pub(crate) fn upscale(host: &crate::host::HostList, up: &super::Upscale, id: u64
     Ok(())
 }
 
-/// The base frames a second, from our own dispatches: AMD's frame generation answers a low base
-/// frame rate with smeared interpolated frames (its own guidance is 40 and up; at 20 the interpolation
-/// has nothing to work with and every edge trails), so it is measured rather than assumed, and the
-/// first seconds of a start decide once.
+/// The base frames a second, from our own dispatches: measured rather than assumed, so the log says
+/// what the title renders beside what AMD's frame generation does with it.
 static BASE_FRAMES: AtomicU64 = AtomicU64::new(0);
 static BASE_SINCE: AtomicU64 = AtomicU64::new(0);
 
-/// The base frame rate below which AMD's frame generation is not worth its smearing.
-const FRAME_GEN_FPS: f64 = 40.0;
-
-/// The base frame rate that made the gate fire, for the picture's notice.
-static GATED: AtomicU32 = AtomicU32::new(0);
-
-/// The frame rate that turned AMD's frame generation off, when it did (tenths of a frame a second).
-pub(crate) fn gated() -> Option<f32> {
-    match GATED.load(Relaxed) {
-        0 => None,
-        n => Some(n as f32 / 10.0),
-    }
-}
-
-/// One rendered frame: counts them and, after two seconds, says what the base rate is, turning AMD's
-/// frame generation off below [`FRAME_GEN_FPS`] with the reason in the log.
+/// One rendered frame: counts them and, after two seconds, says what the base rate is. A report, not
+/// a gate: the person asked for frame generation on at a 20 a second base, so it stays on at whatever
+/// rate the title renders, with AMD's own guidance (40 and up) in the line that says so.
 fn base_frame() {
     let n = BASE_FRAMES.fetch_add(1, Relaxed) + 1;
     let now = || std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
@@ -1221,21 +1206,10 @@ fn base_frame() {
     let fps = (n - 1) as f64 * 1000.0 / elapsed as f64;
     static SAID: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     if SAID.swap(true, Relaxed) || !super::framegen_live() { return; }
-    if fps < FRAME_GEN_FPS {
-        if super::framegen_wanted() != 0 { super::set_framegen(0); }
-        GATED.store((fps * 10.0).round().max(1.0) as u32, Relaxed);
-        tracing::warn!(
-            fps = format_args!("{fps:.1}"),
-            limit = FRAME_GEN_FPS,
-            "AMD's frame generation is off: the title renders {fps:.1} frames a second, and interpolated frames smear below {FRAME_GEN_FPS} (AMD's own guidance). Raise the frame rate first: F1 > AMD FSR UPSCALING > PERFORMANCE, or OFF, or a lower frame rate cap"
-        );
-    } else {
-        tracing::info!(
-            fps = format_args!("{fps:.1}"),
-            limit = FRAME_GEN_FPS,
-            "AMD's frame generation: the title renders {fps:.1} frames a second, enough for interpolated frames to hold up"
-        );
-    }
+    tracing::info!(
+        fps = format_args!("{fps:.1}"),
+        "AMD's frame generation: the title renders {fps:.1} frames a second, and interpolated frames hold up at AMD's own 40 and up (below that they smear; frame generation stays on regardless)"
+    );
 }
 
 /// Makes the upscaler context for `render` in, `output` out, with the title's
