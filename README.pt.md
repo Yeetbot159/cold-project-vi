@@ -144,6 +144,9 @@ depois de enviar são aprendidos e esperados; Jake, AvatarManz #434), cerca de 4
 programas wave64 dobrados em placas de 32 lanes (nenhum shader da abertura recusado), caras já não em pontinhos,
 pretas ou só com olhos e dentes.
 
+**0.3.42:** o RAY TRACING do F1 corre as passagens com raios do jogo (as pipelines delas já não são saltadas): melhor
+luz, cerca de um terço menos FPS. Um relatório de crash diz as pipelines a ser feitas (a paragem das RX 9070 XT / 9060 XT).
+
 ## Progresso na escala do PortWatch VI
 
 **Cerca de 79 %** (27/11/2026: o portátil do autor, RTX 5070 Ti, e jogadores com 30 fps estáveis). A escala do PortWatch: até 50 %,

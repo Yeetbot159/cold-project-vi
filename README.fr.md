@@ -146,6 +146,9 @@ après l'envoi sont appris et attendus ; Jake, AvatarManz #434), environ 4 FPS d
 VIctory-NVIDIA : programmes wave64 repliés sur les cartes à 32 voies (aucun shader de l'ouverture refusé), visages
 plus en confettis, noirs ou avec seulement les yeux et les dents.
 
+**0.3.42 :** le RAY TRACING du F1 exécute les passes en rayons du jeu (leurs pipelines ne sont plus sautées) : meilleure
+lumière, environ un tiers de FPS en moins. Un rapport de plantage nomme les pipelines en cours (l'arrêt des RX 9070 XT / 9060 XT).
+
 ## Progression sur l'échelle de PortWatch VI
 
 **Environ 79 %** (27/11/2026 : le portable de l'auteur, RTX 5070 Ti, et des joueurs à 30 fps stables). L'échelle de PortWatch :

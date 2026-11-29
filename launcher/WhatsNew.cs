@@ -19,6 +19,10 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.42",
+            "  •  F1's RAY TRACING really runs now: better light and shadows, about a third fewer FPS (for strong PCs).",
+            "  •  A crash inside the graphics driver says which shaders were being made (Radeon RX 9070 XT / 9060 XT).",
+            "",
             "IN 0.3.41",
             "  •  Characters: no more stretched \"spaghetti\" faces and arms in cutscenes (about 4 FPS less there).",
             "  •  Faces no longer in coloured specks, black, or with only eyes and teeth; hair and beards whole, no dotted trails.",
@@ -202,6 +206,10 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.42",
+            "  •  O RAY TRACING do F1 funciona mesmo agora: melhor luz e sombras, cerca de um terco menos FPS (PCs fortes).",
+            "  •  Um crash dentro do driver grafico diz que shaders estavam a ser feitos (Radeon RX 9070 XT / 9060 XT).",
+            "",
             "NA 0.3.41",
             "  •  Personagens: acabaram as caras e bracos esticados (\"esparguete\") nas cutscenes (cerca de 4 FPS a menos ai).",
             "  •  Caras ja nao ficam em pontinhos coloridos, pretas, ou so com olhos e dentes; cabelo e barbas inteiros.",
@@ -385,6 +393,10 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.42",
+            "  •  Le RAY TRACING du F1 fonctionne vraiment : meilleure lumière et ombres, environ un tiers de FPS en moins (PC puissants).",
+            "  •  Un plantage dans le pilote graphique dit quels shaders étaient en cours (Radeon RX 9070 XT / 9060 XT).",
+            "",
             "DANS LA 0.3.41",
             "  •  Personnages : plus de visages et de bras étirés (\"spaghetti\") dans les cinématiques (environ 4 FPS de moins).",
             "  •  Les visages ne sont plus en confettis, noirs, ou avec seulement les yeux et les dents ; cheveux et barbes entiers.",

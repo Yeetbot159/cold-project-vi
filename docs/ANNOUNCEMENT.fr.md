@@ -1,4 +1,4 @@
-## Julia's Launcher 0.3.41 est sortie 🚀
+## Julia's Launcher 0.3.42 est sortie 🚀
 
 **Fluide, plus de FPS, des textures qui chargent**
 🧑 **Personnages corrigés :** plus de visages et de bras étirés (« spaghetti ») dans les cinématiques, plus de visages en confettis ou avec seulement les yeux et les dents ; cheveux et barbes entiers.
@@ -6,6 +6,7 @@
 ⚡ **Tous les préréglages mis à jour.** Deux vieux réglages freinaient les préréglages légers : les tampons du jeu gardés hors de la carte graphique, et des textures chargées en partie seulement. **Ultra bas passe de 7 à 28 FPS** sur le même PC, avec toutes les textures entières et moins de VRAM et de RAM.
 
 **Nouveau**
+☀️ **Le RAY TRACING du F1 fonctionne vraiment :** meilleure lumière et ombres, environ un tiers de FPS en moins (PC puissants).
 🩹 **Portables :** le jeu ne s'arrête plus dans sa première seconde avec la mise à l'échelle de Windows.
 ⌨️ **Les touches à l'écran :** F1 menu, F2 commandes, F3 chiffres, **F4 libère la souris**, **F5 aide pour les commandes**, **F6 FAQ et conseils**, **F7 cache la liste** (fini le curseur et la roue bleue bloqués au milieu), et quelles touches tu as : **voyant Verr. Maj allumé = conduite**, donc Z/W conduit le bateau du début.
 🧵 **Plus de cœurs du processeur** pour tous, selon ton PC : moins d'images lentes. 🔴 **Radeon :** AMD Fluid Motion Frames est la génération d'images automatique (à activer, page Jouer).

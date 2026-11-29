@@ -167,6 +167,9 @@ sending are learned and waited for; Jake, AvatarManz #434), about 4 FPS less in 
 programs folded onto 32-lane hosts (no shader of the opening refused), faces no longer in specks, black or with only
 eyes and teeth.
 
+**0.3.42:** F1's RAY TRACING runs the title's ray-traced passes (their pipelines no longer skipped): better light,
+about a third fewer FPS. A crash report names the pipelines being made (the RX 9070 XT / 9060 XT stop in AMD's compiler).
+
 ## Progress on PortWatch VI's scale
 
 **About 79 %** (27/11/2026: the author's RTX 5070 Ti laptop, and players reporting a steady 30 fps). PortWatch's scale: up to 50 %,

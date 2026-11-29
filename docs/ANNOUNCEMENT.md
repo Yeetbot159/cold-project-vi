@@ -3,7 +3,7 @@
 🧑 **Characters fixed:** no more stretched "spaghetti" faces and arms in cutscenes, no faces in coloured specks or with only eyes and teeth, hair and beards whole.
 🩹 **Laptops:** the game no longer stops in its first second with Windows scaling on.
 🧊 **Far fewer stutters:** 5-6 short hitches a session instead of 25-88, and no more freezes of up to 2 seconds.
-⚡ **Every preset brought up to date:** **Ultra Low went from 7 to 28 FPS** on the same PC.
+☀️ **F1 RAY TRACING works now:** better light, about a third fewer FPS (strong PCs).
 
 **New**
 ⌨️ **The keys on screen:** F1 menu, F2 controls, F3 stats, **F4 frees the mouse**, **F5 help with the controls**, **F6 FAQ and tips**, **F7 hides the list** (no more cursor stuck in the middle), and which keys you have on: **Caps Lock's light on = driving**, so W drives the boat at the start.
