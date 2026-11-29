@@ -138,6 +138,9 @@ désactivé jusqu'à ce que le joueur l'active. 20 threads sur 24 ont mesuré mo
 **0.3.39 :** corrigé l'arrêt dans la première seconde sur les portables avec mise à l'échelle (la liste du coin était
 copiée hors d'un back buffer plus étroit). La liste en haut à droite dit ce que font F1-F7 ; F7 la cache.
 
+**0.3.40 :** la 0.3.39 avec le main de felicienradio fusionné (moyennes matérielles depuis sa branche `stats`), avec un
+numéro au-dessus de la 0.3.39 que ce dépôt avait publiée de son côté.
+
 ## Progression sur l'échelle de PortWatch VI
 
 **Environ 79 %** (27/11/2026 : le portable de l'auteur, RTX 5070 Ti, et des joueurs à 30 fps stables). L'échelle de PortWatch :

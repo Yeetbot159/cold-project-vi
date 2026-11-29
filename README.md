@@ -159,6 +159,9 @@ player turns it on. 20 helper threads of 24 measured worse than 18, so three qua
 **0.3.39:** fixed the stop in the first second on laptops with Windows scaling (the corner's list was copied past a
 narrower back buffer). The top right list says what F1-F7 do; F7 hides it and shows it again.
 
+**0.3.40:** 0.3.39 with felicienradio's main merged in (hardware averages from its `stats` branch), numbered above the
+0.3.39 that repository had published on its own.
+
 ## Progress on PortWatch VI's scale
 
 **About 79 %** (27/11/2026: the author's RTX 5070 Ti laptop, and players reporting a steady 30 fps). PortWatch's scale: up to 50 %,

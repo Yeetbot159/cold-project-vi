@@ -136,6 +136,9 @@ até o jogador o ligar. 20 threads de 24 mediram pior do que 18, por isso fica 3
 **0.3.39:** corrigida a paragem no primeiro segundo em portáteis com escala do Windows (a lista do canto era copiada
 para fora de um back buffer mais estreito). A lista do canto superior direito diz o que fazem F1-F7; o F7 esconde-a.
 
+**0.3.40:** a 0.3.39 com o main do felicienradio juntado (médias de hardware do ramo `stats`), com um número acima da
+0.3.39 que esse repositório publicou por conta própria.
+
 ## Progresso na escala do PortWatch VI
 
 **Cerca de 79 %** (27/11/2026: o portátil do autor, RTX 5070 Ti, e jogadores com 30 fps estáveis). A escala do PortWatch: até 50 %,

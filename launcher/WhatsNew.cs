@@ -19,6 +19,9 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.40",
+            "  •  0.3.39's fixes for everyone: felicienradio's repository published a 0.3.39 of its own, without them.",
+            "",
             "IN 0.3.39",
             "  •  Fixed: on laptops with Windows scaling (125 %), the game stopped in its first second (\"a host command list did not close\").",
             "  •  The list in the top right says what F1-F7 do; F7 hides it and shows it again. The F3 panel lists the keys too.",
@@ -195,6 +198,9 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.40",
+            "  •  As correcoes da 0.3.39 para todos: o repositorio do felicienradio publicou uma 0.3.39 propria, sem elas.",
+            "",
             "NA 0.3.39",
             "  •  Corrigido: em portateis com escala do Windows (125 %), o jogo parava no primeiro segundo (\"a host command list did not close\").",
             "  •  A lista do canto superior direito diz o que fazem F1-F7; o F7 esconde-a e volta a mostra-la. O painel F3 tambem lista as teclas.",
@@ -371,6 +377,9 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.40",
+            "  •  Les corrections de la 0.3.39 pour tous : le dépôt de felicienradio avait publié sa propre 0.3.39, sans elles.",
+            "",
             "DANS LA 0.3.39",
             "  •  Corrigé : sur les portables avec la mise à l'échelle de Windows (125 %), le jeu s'arrêtait dans sa première seconde.",
             "  •  La liste en haut à droite dit ce que font F1-F7 ; F7 la cache et la remontre. Le panneau F3 liste aussi les touches.",
