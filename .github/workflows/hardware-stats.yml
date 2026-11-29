@@ -2,7 +2,8 @@ name: Hardware averages
 
 # Every 6 hours: the averages of the players' hardware (never a row, never an ID) are read from the
 # hardware database's protected endpoint (server/hardware-worker, GET /v1/stats) and published as
-# docs/hardware-stats.json and docs/HARDWARE-STATS.md on main (the launcher's Hardware & ID page reads the JSON).
+# docs/hardware-stats.json and docs/HARDWARE-STATS.md on the `stats` branch (the launcher's Hardware & ID page
+# reads the JSON there). Never on main: a bot pushing to main every 6 hours refused the contributors' pushes.
 # Needs two repository secrets: VI_STATS_URL (https://<worker>/v1/stats) and VI_STATS_TOKEN (the
 # Worker's STATS_TOKEN). Without them it does nothing. GitHub runs scheduled workflows from the
 # repository's default branch: keep this file there too, or run it by hand (Actions > Run workflow).
@@ -21,6 +22,9 @@ concurrency:
 
 jobs:
   averages:
+    # Only the main repository publishes: a fork running this too wrote the same files and its line no
+    # longer merged with this one.
+    if: github.repository == 'felicienradio/cold-project-vi'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -42,7 +46,12 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          out="$RUNNER_TEMP/stats"; mkdir -p "$out"
+          cp docs/hardware-stats.json docs/HARDWARE-STATS.md "$out/"
+          git checkout -- docs
+          if git fetch --depth=1 origin stats; then git switch -c stats FETCH_HEAD; else git switch --orphan stats; fi
+          mkdir -p docs; cp "$out/hardware-stats.json" "$out/HARDWARE-STATS.md" docs/
           git add docs/hardware-stats.json docs/HARDWARE-STATS.md
           if git diff --cached --quiet; then echo "No change."; exit 0; fi
           git commit -m "Hardware averages: $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]"
-          git push origin HEAD:main
+          git push origin HEAD:stats
