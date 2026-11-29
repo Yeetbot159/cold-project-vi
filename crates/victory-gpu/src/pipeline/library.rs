@@ -622,11 +622,18 @@ pub(crate) fn pipeline(
         }
         Err(e) => e,
     };
-    // Compiled outside any lock: compiles take up to seconds.
+    // Compiled outside any lock: compiles take up to seconds. Not at all, where the app's own list says a
+    // compile of this pipeline has already ended a process (`compile_gate`): the draw goes without it, as one
+    // whose pipeline does not translate does, rather than taking the session down a second time.
     let pso = {
         let _call = call("make", name);
+        if let Some(why) = super::compile_gate::refuses(name) {
+            tracing::info!(name, why, "a host pipeline is not compiled: {why}; the draw goes without it");
+            return Err(windows::core::Error::from_hresult(windows::Win32::Foundation::E_FAIL));
+        }
         create()?
     };
+    super::compile_gate::compiled();
     MADE.fetch_add(1, Ordering::Relaxed);
     crate::host::trail(|| {
         let label = LABEL.with(|l| l.borrow().clone());

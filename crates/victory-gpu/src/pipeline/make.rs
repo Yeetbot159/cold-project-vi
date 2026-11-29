@@ -196,7 +196,9 @@ impl Pending {
     fn make(&self) {
         self.made.get_or_init(|| {
             let began = Instant::now();
-            let made = HostPipeline::new(&self.shaders, self.graphics.as_deref());
+            // Under its own key: the app's list of pipelines whose compile ended a process is asked by
+            // `library::pipeline`, which knows the compile's place but not this key.
+            let made = super::compile_gate::with_key(&self.key, || HostPipeline::new(&self.shaders, self.graphics.as_deref()));
             super::library::note_time(&self.key, began.elapsed().as_millis() as u64);
             made
         });

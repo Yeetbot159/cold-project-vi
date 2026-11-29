@@ -9,6 +9,8 @@ mod inspect;
 mod play;
 #[cfg(all(windows, feature = "diagnostics"))]
 mod replay;
+#[cfg(windows)]
+mod poison;
 mod run;
 mod shader;
 mod translate;

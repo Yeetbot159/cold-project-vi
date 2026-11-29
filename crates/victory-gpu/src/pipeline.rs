@@ -841,6 +841,8 @@ pub fn calls_now() -> String {
     library::calls_now()
 }
 #[cfg(windows)]
+mod compile_gate;
+pub use compile_gate::{set_compiled, set_probe};
 mod make;
 #[cfg(windows)]
 pub(crate) mod samplers;
