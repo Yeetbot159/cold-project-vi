@@ -2171,8 +2171,10 @@ namespace VIctoryLauncher
         }
 
         // The switches changed in the game's F1 menu, over the preset's: every VICTORY_ line of
-        // %LOCALAPPDATA%\victory\victory-settings.txt but the launcher's own choices (VICTORY_MENU_..., MFG Unlocker),
-        // which the Play page makes. An empty value unsets it; "RESET ALL" in F1 deletes the file. Logged once.
+        // %LOCALAPPDATA%\victory\victory-settings.txt but MFG Unlocker's and the folders. F1's DLSS, frame
+        // generation and frame rate cap (VICTORY_MENU_...) are made into the switches they stand for, as
+        // `victory play` does (play.rs, settings): ignored until 0.3.36, they were F1's "it did not save"
+        // (Kpnc, 0.3.29-0.3.31). An empty value unsets it; "RESET ALL" in F1 deletes the file. Logged once.
         string menuFileLogged;
         // The switches the last read of the F1 menu's file set (the session log marks them "F1").
         volatile HashSet<string> menuKeys = new HashSet<string>();
@@ -2185,6 +2187,7 @@ namespace VIctoryLauncher
                 var applied = new List<string>();
                 var overrides = new List<string>();
                 var keys = new HashSet<string>();
+                var menu = new Dictionary<string, string>();
                 foreach (var raw in File.ReadAllLines(file))
                 {
                     var line = raw.Trim();
@@ -2193,7 +2196,8 @@ namespace VIctoryLauncher
                     if (i <= 0) continue;
                     var k = line.Substring(0, i).Trim();
                     var v = line.Substring(i + 1).Trim();
-                    if (!k.StartsWith("VICTORY_") || k.StartsWith("VICTORY_MENU_") || k == "VICTORY_MFG_UNLOCKER"
+                    if (k.StartsWith("VICTORY_MENU_")) { menu[k] = v; continue; }
+                    if (!k.StartsWith("VICTORY_") || k == "VICTORY_MFG_UNLOCKER"
                         || k == "VICTORY_GAME_DIR" || k == "VICTORY_DATA_DIR" || k == "VICTORY_CACHE_DIR") continue;
                     string before;
                     bool had = e.TryGetValue(k, out before);
@@ -2203,6 +2207,7 @@ namespace VIctoryLauncher
                     applied.Add(k + "=" + v);
                     keys.Add(k);
                 }
+                MenuChoices(e, menu, applied, overrides, keys);
                 menuKeys = keys;
                 // Said again whenever what F1 changes is not what was said last (not only once per launcher).
                 var said = string.Join(" ", applied.ToArray()) + "|" + string.Join(";", overrides.ToArray());
@@ -2215,6 +2220,63 @@ namespace VIctoryLauncher
                 }
             }
             catch (Exception) { }
+        }
+
+        // F1's choices of DLSS, frame generation and frame rate cap, as the switches they stand for. DLSS needs
+        // NVIDIA's files (fetched at PLAY with DLSS Frame Generation on the Play page); DLAA is played as quality
+        // (DlssModeFor: the title stops at +0x2219650 with it). Frame generation needs DLSS.
+        void MenuChoices(Dictionary<string, string> e, Dictionary<string, string> menu, List<string> applied, List<string> overrides, HashSet<string> keys)
+        {
+            string v, before;
+            Action<string, string> said = (k, now) => {
+                applied.Add(k + "=" + now);
+                keys.Add(k);
+            };
+            if (menu.TryGetValue("VICTORY_MENU_DLSS", out v) && (!e.TryGetValue("VICTORY_MENU_DLSS", out before) || before != v))
+            {
+                if (v == "off")
+                {
+                    foreach (var k in new[] { "VICTORY_DLSS", "VICTORY_DLSS_MODE", "VICTORY_FRAMEGEN", "VICTORY_FSR_FRAMEGEN", "VICTORY_FRAMEGEN_X" }) e.Remove(k);
+                    e["VICTORY_MENU_DLSS"] = "off"; e["VICTORY_MENU_FRAMEGEN"] = "0";
+                    said("VICTORY_DLSS", "off");
+                }
+                else if ((v == "quality" || v == "balanced" || v == "performance" || v == "ultraperformance" || v == "dlaa") && anyRtx && !UseAmdEngine && HasStreamline)
+                {
+                    var mode = v == "dlaa" ? "quality" : v;
+                    e.Remove("VICTORY_RENDER_SCALE"); e.Remove("VICTORY_OWN_UPSCALER");
+                    e["VICTORY_DLSS"] = "1"; e["VICTORY_DLSS_MODE"] = mode; e["VICTORY_STREAMLINE_DIR"] = StreamlineDir;
+                    e["VICTORY_MENU_DLSS"] = mode;
+                    overrides.Add("DLSS: " + L("launcher", "launcher", "lanceur") + " " + (before ?? "off") + " → F1 " + mode);
+                    said("VICTORY_DLSS_MODE", mode);
+                }
+                else Log(L("F1 asked for DLSS, which needs an RTX card and NVIDIA's files: turn on DLSS Frame Generation on the Play page once, so they are fetched.",
+                           "O F1 pediu DLSS, que precisa de uma placa RTX e dos ficheiros da NVIDIA: liga uma vez o DLSS Frame Generation na pagina Jogar, para serem descarregados.",
+                           "F1 a demandé le DLSS, qui a besoin d'une carte RTX et des fichiers de NVIDIA : active une fois DLSS Frame Generation sur la page Jouer, pour qu'ils soient téléchargés."));
+            }
+            int x;
+            if (menu.TryGetValue("VICTORY_MENU_FRAMEGEN", out v) && int.TryParse(v, out x) && (!e.TryGetValue("VICTORY_MENU_FRAMEGEN", out before) || before != v))
+            {
+                if (x == 0)
+                {
+                    foreach (var k in new[] { "VICTORY_FRAMEGEN", "VICTORY_FSR_FRAMEGEN", "VICTORY_FRAMEGEN_X" }) e.Remove(k);
+                    e["VICTORY_MENU_FRAMEGEN"] = "0";
+                    said("VICTORY_FRAMEGEN", "off");
+                }
+                else if (x >= 2 && x <= 6 && e.ContainsKey("VICTORY_DLSS"))
+                {
+                    e["VICTORY_FRAMEGEN"] = "1"; e["VICTORY_FRAMEGEN_X"] = x.ToString(); e["VICTORY_TEXTURE_ROOM_PERCENT"] = "80";
+                    e["VICTORY_MENU_FRAMEGEN"] = x.ToString();
+                    if (!e.ContainsKey("VICTORY_MENU_FG_TYPE") || e["VICTORY_MENU_FG_TYPE"] == "auto") e["VICTORY_MENU_FG_TYPE"] = "dlss";
+                    said("VICTORY_FRAMEGEN_X", x.ToString());
+                }
+                else if (x >= 2) Log(L("F1 asked for frame generation, which needs DLSS on.", "O F1 pediu geracao de frames, que precisa do DLSS ligado.", "F1 a demandé la génération d'images, qui a besoin du DLSS."));
+            }
+            if (menu.TryGetValue("VICTORY_MENU_FPS", out v) && int.TryParse(v, out x) && x >= 1 && x <= 1000 && (!e.TryGetValue("VICTORY_MENU_FPS", out before) || before != v))
+            {
+                if (x >= 1000) e.Remove("VICTORY_FPS_MAX"); else e["VICTORY_FPS_MAX"] = x.ToString();
+                e["VICTORY_MENU_FPS"] = x.ToString();
+                said("VICTORY_FPS_MAX", x >= 1000 ? "none" : x.ToString());
+            }
         }
 
         const int RestartExitCode = 75;

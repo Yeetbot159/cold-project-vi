@@ -6,7 +6,7 @@
 
 **Nouveau**
 ⌨️ **Les touches à l'écran :** F1 menu, F2 commandes, F3 chiffres, **F4 libère la souris**, **F5 conseils si quelque chose ne marche pas** (fini le curseur et la roue bleue bloqués au milieu), et quelles touches tu as : **voyant Verr. Maj allumé = conduite**, donc Z/W conduit le bateau du début.
-🧠 **PC de 16 Go :** le lanceur prévient avant de jouer quand Windows ne peut pas donner au jeu assez de mémoire pour toute une partie, et le dit clairement si elle manque.
+⚙️ **Les réglages du F1 sont gardés :** le DLSS, la génération d'images et la limite de FPS changés dans F1 s'appliquent au prochain JOUER.
 🎯 **Marque un problème en jouant :** pavé numérique 1-9 (ou Alt + 1-9). Un **RECORDED** vert sous les FPS dit qu'il est dans le log du jeu : les rapports nous montrent les pires endroits. Les touches sont sur la page Commandes du lanceur.
 📈 Le moteur note aussi tout seul les saccades et les chutes de FPS.
 📨 **Les logs du jeu sont maintenant activés par défaut :** à la fermeture du jeu, un résumé et la fin du log (sans nom d'utilisateur, jamais tes fichiers, sauvegardes ni IP), pour voir ce qui casse sur des PC que nous n'avons pas. Tu peux les désactiver dans Matériel et ID.

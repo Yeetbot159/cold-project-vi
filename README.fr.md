@@ -122,6 +122,10 @@ a disparu (la fenêtre demande maintenant un curseur à Windows). SAVE AND RESTA
 aussi avec le moteur AMD. Le lanceur cherche les mises à jour dans les deux dépôts et prévient quand un PC de 16 Go a
 fermé le jeu faute de mémoire (RAM plus mémoire virtuelle).
 
+**0.3.35-0.3.36 :** voyant Verr. Maj allumé = conduite (un jeu ouvert avec lui allumé conduit le bateau avec Z/W tout de
+suite). Le DLSS, la génération d'images et la limite de FPS du F1 sont gardés et s'appliquent au prochain JOUER (le lanceur
+les laissait de côté). Les logs du jeu sont activés par défaut (voir le tableau plus bas).
+
 ## Progression sur l'échelle de PortWatch VI
 
 **Environ 79 %** (27/11/2026 : le portable de l'auteur, RTX 5070 Ti, et des joueurs à 30 fps stables). L'échelle de PortWatch :

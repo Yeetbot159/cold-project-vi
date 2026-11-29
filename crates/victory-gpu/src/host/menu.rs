@@ -242,15 +242,16 @@ fn by_launcher() -> bool {
     std::env::var_os("VICTORY_MENU_PLAY").is_none() && get("VICTORY_RESTART_EXIT").parse::<u32>().is_ok_and(|c| c > 1)
 }
 
-/// A choice the launcher owns on its Play page (the frame generation engine, the frame rate
-/// cap, MFG Unlocker): shown as it set it, not changed here. DLSS is changed here and the
-/// launcher applies it at the next PLAY; the frame generation multiplier here while frame
-/// generation runs (live, and the launcher keeps it), else the launcher's engine decides.
-/// Locked all together, changes made in F1 were refused while the start notice said "F1 MENU:
-/// 2X-6X", and players thought nothing saved (28/11/2026).
+/// A choice the launcher owns on its Play page (the frame generation engine, MFG Unlocker):
+/// shown as it set it, not changed here. DLSS and the frame rate cap are changed here and the
+/// launcher applies them at the next PLAY (from 0.3.36: before, it ignored them, Kpnc's "it did
+/// not save"); the frame generation multiplier here while frame generation runs (live, and the
+/// launcher keeps it), else the launcher's engine decides. Locked all together, changes made in
+/// F1 were refused while the start notice said "F1 MENU: 2X-6X", and players thought nothing
+/// saved (28/11/2026).
 fn locked(item: &Item) -> bool {
     by_launcher()
-        && (matches!(item.var, "VICTORY_MENU_FG_TYPE" | "VICTORY_MENU_FPS")
+        && (item.var == "VICTORY_MENU_FG_TYPE"
             || item.var == MFG
             || item.var == "VICTORY_MENU_FRAMEGEN" && !crate::streamline::framegen_live())
 }

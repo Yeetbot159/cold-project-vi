@@ -19,6 +19,9 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.36",
+            "  •  F1's DLSS, frame generation and frame rate cap are kept: they apply at the next PLAY (the launcher ignored them before).",
+            "",
             "IN 0.3.35",
             "  •  Caps Lock's light on is driving: a game opened with it on drives the boat with W at once (F still switches).",
             "  •  Game logs are on by default: they show us what goes wrong on PCs we do not have. Turn them off on Hardware & ID.",
@@ -179,6 +182,9 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.36",
+            "  •  O DLSS, a geracao de frames e o limite de FPS do F1 ficam guardados: aplicam-se no proximo JOGAR (o launcher ignorava-os).",
+            "",
             "NA 0.3.35",
             "  •  Com a luz do Caps Lock acesa e a conduzir: um jogo aberto com ela acesa conduz o barco com o W logo (o F continua a trocar).",
             "  •  As logs do jogo vem ligadas: mostram-nos o que corre mal em PCs que nao temos. Desliga-se em Hardware e ID.",
@@ -339,6 +345,9 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.36",
+            "  •  Le DLSS, la génération d'images et la limite de FPS du F1 sont gardés : ils s'appliquent au prochain JOUER (le lanceur les ignorait).",
+            "",
             "DANS LA 0.3.35",
             "  •  Voyant Verr. Maj allumé = conduite : un jeu ouvert avec lui allumé conduit le bateau avec Z/W tout de suite (F change toujours).",
             "  •  Les logs du jeu sont activés par défaut : ils nous montrent ce qui ne va pas sur des PC que nous n'avons pas. À désactiver dans Matériel et ID.",

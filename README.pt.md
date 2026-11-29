@@ -120,6 +120,10 @@ agora pede um cursor ao Windows). O SAVE AND RESTART NOW do F1 reinicia o jogo s
 O launcher procura updates nos dois repositórios e avisa quando um PC de 16 GB fechou o jogo por falta de memória
 (RAM mais memória virtual).
 
+**0.3.35-0.3.36:** com a luz do Caps Lock acesa é a conduzir (um jogo aberto com ela acesa conduz o barco com o W logo).
+O DLSS, a geração de frames e o limite de FPS do F1 ficam guardados e aplicam-se no próximo JOGAR (o launcher deixava-os
+de fora). As logs do jogo vêm ligadas por defeito (ver a tabela abaixo).
+
 ## Progresso na escala do PortWatch VI
 
 **Cerca de 79 %** (27/11/2026: o portátil do autor, RTX 5070 Ti, e jogadores com 30 fps estáveis). A escala do PortWatch: até 50 %,

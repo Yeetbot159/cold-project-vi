@@ -143,6 +143,10 @@ takes it again, and the blue busy wheel held in the middle of the screen is gone
 cursor). F1's SAVE AND RESTART NOW restarts the game itself, also with the AMD engine. The launcher checks for updates
 in both repositories and says when a 16 GB PC closed the game for lack of memory (RAM plus virtual memory).
 
+**0.3.35-0.3.36:** Caps Lock's light on is driving (a game opened with it on drives the boat with W at once). F1's DLSS,
+frame generation and frame rate cap are kept and apply at the next PLAY (the launcher used to leave them out). Game logs
+are on by default (see the table below).
+
 ## Progress on PortWatch VI's scale
 
 **About 79 %** (27/11/2026: the author's RTX 5070 Ti laptop, and players reporting a steady 30 fps). PortWatch's scale: up to 50 %,
