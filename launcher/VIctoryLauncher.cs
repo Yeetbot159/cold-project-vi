@@ -2106,6 +2106,15 @@ namespace VIctoryLauncher
                 e.Remove("VICTORY_PRESSURE_FREE_MB");
                 e.Remove("VICTORY_PRESSURE_CLEAR_MB");
                 e.Remove("VICTORY_TEXTURE_RAM_GUARD");
+                // Windows caps what the card may borrow of the PC's memory at half of it: 8 GB on a 16 GB PC, where
+                // a host command list then stops with 0x8007000E (VI-Y5TL-GWYU, 0.3.44) and the rest pages out
+                // (VI-BGAC-S3RG: 20 GB private, 4.4 in memory). The copies of the title's memory go in the card's own
+                // memory through ReBAR (up to 3 GB, while a fifth of its budget is free) and fewer 64 KiB buffers are
+                // made ahead (512, not 4096). Boat cutscene, 5070 Ti laptop: the PC's memory lent to the card 4654 ->
+                // 3053 MB, private 20.2 -> 19.4 GB, 23.2 -> 23.4 FPS, the captures the same (VIctory-NVIDIA 158d3177,
+                // unueberlegt). 6-9 GB cards keep their windows off the card (above).
+                if (rebar && vramGb >= 10) set("VICTORY_WINDOWS_BAR_MB", "3072");
+                set("VICTORY_BUFFERS_AHEAD", "512");
             }
             // The game's own quality settings (victory_loader::engine, from VIctory-Hydra) on the weak presets only:
             // a little less detail far away for frames. Recommended, Sharp and Classic cgbj keep the game's.
