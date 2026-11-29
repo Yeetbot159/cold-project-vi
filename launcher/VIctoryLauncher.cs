@@ -2031,6 +2031,14 @@ namespace VIctoryLauncher
             set("VICTORY_INDIRECT_WINDOW", "1");
             set("VICTORY_RELAY_COPY", "1");
             set("VICTORY_CARD_STEPS", "2");
+            // The stretched characters ("spaghetti" faces, the boat): constant buffers the title writes after the
+            // submission that reads them was sent are learned, and a submission with fills there waits (Jake,
+            // AvatarManz #434). The boat cutscene clean in every capture, about 4 FPS less (20.7 -> 16.6-16.9 on a
+            // 5070 Ti laptop); edupode played it and kept it (29/11/2026).
+            set("VICTORY_CARD_STEPS_LEARN", "1");
+            // Placed views reading the host's copy (ScarlettPort) left green and red specks on a cap: off, the rest of
+            // the upload guard stays on.
+            set("VICTORY_PLACED_COPIED", "0");
             set("VICTORY_INDIRECT_BATCH", "2");
             set("VICTORY_MAP_THREADS", "1");
             set("VICTORY_CARD_AWAKE", "1");

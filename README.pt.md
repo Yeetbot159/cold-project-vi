@@ -139,6 +139,11 @@ para fora de um back buffer mais estreito). A lista do canto superior direito di
 **0.3.40:** a 0.3.39 com o main do felicienradio juntado (médias de hardware do ramo `stats`), com um número acima da
 0.3.39 que esse repositório publicou por conta própria.
 
+**0.3.41:** corrigidas as personagens esticadas ("esparguete") das cutscenes (os constant buffers que o jogo escreve
+depois de enviar são aprendidos e esperados; Jake, AvatarManz #434), cerca de 4 FPS a menos nelas. Do VIctory-NVIDIA:
+programas wave64 dobrados em placas de 32 lanes (nenhum shader da abertura recusado), caras já não em pontinhos,
+pretas ou só com olhos e dentes.
+
 ## Progresso na escala do PortWatch VI
 
 **Cerca de 79 %** (27/11/2026: o portátil do autor, RTX 5070 Ti, e jogadores com 30 fps estáveis). A escala do PortWatch: até 50 %,

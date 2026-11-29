@@ -162,6 +162,11 @@ narrower back buffer). The top right list says what F1-F7 do; F7 hides it and sh
 **0.3.40:** 0.3.39 with felicienradio's main merged in (hardware averages from its `stats` branch), numbered above the
 0.3.39 that repository had published on its own.
 
+**0.3.41:** the stretched "spaghetti" characters of the cutscenes fixed (constant buffers the title writes after
+sending are learned and waited for; Jake, AvatarManz #434), about 4 FPS less in them. From VIctory-NVIDIA: wave64
+programs folded onto 32-lane hosts (no shader of the opening refused), faces no longer in specks, black or with only
+eyes and teeth.
+
 ## Progress on PortWatch VI's scale
 
 **About 79 %** (27/11/2026: the author's RTX 5070 Ti laptop, and players reporting a steady 30 fps). PortWatch's scale: up to 50 %,

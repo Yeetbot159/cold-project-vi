@@ -19,6 +19,10 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.41",
+            "  •  Characters: no more stretched \"spaghetti\" faces and arms in cutscenes (about 4 FPS less there).",
+            "  •  Faces no longer in coloured specks, black, or with only eyes and teeth; hair and beards whole, no dotted trails.",
+            "",
             "IN 0.3.40",
             "  •  0.3.39's fixes for everyone: felicienradio's repository published a 0.3.39 of its own, without them.",
             "",
@@ -198,6 +202,10 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.41",
+            "  •  Personagens: acabaram as caras e bracos esticados (\"esparguete\") nas cutscenes (cerca de 4 FPS a menos ai).",
+            "  •  Caras ja nao ficam em pontinhos coloridos, pretas, ou so com olhos e dentes; cabelo e barbas inteiros.",
+            "",
             "NA 0.3.40",
             "  •  As correcoes da 0.3.39 para todos: o repositorio do felicienradio publicou uma 0.3.39 propria, sem elas.",
             "",
@@ -377,6 +385,10 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.41",
+            "  •  Personnages : plus de visages et de bras étirés (\"spaghetti\") dans les cinématiques (environ 4 FPS de moins).",
+            "  •  Les visages ne sont plus en confettis, noirs, ou avec seulement les yeux et les dents ; cheveux et barbes entiers.",
+            "",
             "DANS LA 0.3.40",
             "  •  Les corrections de la 0.3.39 pour tous : le dépôt de felicienradio avait publié sa propre 0.3.39, sans elles.",
             "",
