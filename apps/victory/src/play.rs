@@ -130,6 +130,8 @@ const FG_TYPES: [&str; 3] = ["auto", "dlss", "fsr"];
 
 const RESOLUTIONS: [&str; 3] = ["1440", "1080to1440", "4k"];
 const DLSS_MODES: [&str; 5] = ["off", "dlaa", "quality", "balanced", "performance"];
+/// AMD FSR upscaling: the render scales it runs at (VICTORY_FSR_MODE).
+const FSR_MODES: [&str; 3] = ["quality", "balanced", "performance"];
 
 #[derive(clap::Args, Clone, Debug)]
 pub(crate) struct Play {
@@ -264,8 +266,9 @@ fn parse_menu(text: &str) -> Vec<(String, String)> {
 
 /// The settings of a start and whether it is the Series S profile: the
 /// options, what the menu saved over them (`menu`), `--set` over both.
-/// `streamline`: the folder with NVIDIA's files, if there is one.
-fn settings(o: &Play, menu: &[(String, String)], streamline: Option<&Path>) -> (BTreeMap<String, String>, bool) {
+/// `streamline`: the folder with NVIDIA's files, if there is one; `fidelityfx`:
+/// the folder with AMD's, for the upscaler the menu chose (VICTORY_FSR).
+fn settings(o: &Play, menu: &[(String, String)], streamline: Option<&Path>, fidelityfx: Option<&Path>) -> (BTreeMap<String, String>, bool) {
     let saved = |k: &str| menu.iter().rev().find(|(n, _)| n == k).map(|(_, v)| v.as_str());
     let series_s = saved("VICTORY_MENU_CONSOLE").map_or(o.series_s, |c| c == "series-s");
     let res = saved("VICTORY_MENU_RES").filter(|r| RESOLUTIONS.contains(r)).unwrap_or(&o.res);
@@ -280,6 +283,10 @@ fn settings(o: &Play, menu: &[(String, String)], streamline: Option<&Path>) -> (
         }
     }
     let fg_type = saved("VICTORY_MENU_FG_TYPE").filter(|t| FG_TYPES.contains(t)).unwrap_or(&o.fg_type);
+    // AMD's own upscaler where the menu asked for it (AMD FSR UPSCALING, a Radeon's answer to
+    // DLSS): it takes the title's upscaling, so DLSS is not asked for beside it.
+    let fsr_mode = saved("VICTORY_MENU_FSR").filter(|m| FSR_MODES.contains(m));
+    let fsr_on = fsr_mode.is_some() && fidelityfx.is_some();
     let fps = saved("VICTORY_MENU_FPS")
         .and_then(|f| f.parse::<u32>().ok())
         .filter(|f| (1..=1000).contains(f))
@@ -319,10 +326,20 @@ fn settings(o: &Play, menu: &[(String, String)], streamline: Option<&Path>) -> (
     // AMD FSR 3 frame generation, made ready as DLSS frame generation is: auto, the layer uses
     // it only where DLSS frame generation does not run; fsr, DLSS frame generation is not asked.
     // The layer checks the files and the card and says at the start what runs and why not.
-    // Only with DLSS on: it never runs without DLSS's upscaling, and made ready without it (the
-    // title's FidelityFX then left with AMD's files) the title stopped during the boot screens
-    // (0x80000003 at +0x2219650, or exit code 3; #331, #459: --no-framegen-ready avoided it).
-    if dlss_on && fg_type != "dlss" && (framegen || !o.no_framegen_ready) {
+    // On an upscaling of ours: DLSS's, or AMD's own (VICTORY_FSR) where the menu picked that one.
+    // Made ready with neither (the title's FidelityFX left with AMD's files), the title stopped
+    // during the boot screens (0x80000003 at +0x2219650, or exit code 3; #331, #459:
+    // --no-framegen-ready avoided it).
+    if fsr_on {
+        let mode = fsr_mode.unwrap_or("quality");
+        set("VICTORY_FSR", "1");
+        set("VICTORY_FSR_MODE", mode);
+        set("VICTORY_DLSS_MODE", mode);
+        if let Some(dir) = fidelityfx {
+            set("VICTORY_FIDELITYFX_DIR", &dir.to_string_lossy());
+        }
+    }
+    if (dlss_on || fsr_on) && fg_type != "dlss" && (framegen || !o.no_framegen_ready) {
         set("VICTORY_FSR_FRAMEGEN", "1");
         if fg_type == "fsr" {
             s.remove("VICTORY_FRAMEGEN");
@@ -827,7 +844,7 @@ pub(crate) fn prepare(o: &Play) -> Result<Ready> {
         offer_dlss(picked.is_some_and(|d| DLSS_MODES.contains(&d)));
     }
     let streamline = streamline_dir(&here);
-    let (mut s, series_s) = settings(o, &menu, streamline.as_deref());
+    let (mut s, series_s) = settings(o, &menu, streamline.as_deref(), fidelityfx_dir(&here).as_deref());
     // FSR 3 made ready: AMD's files, asked for only where they would be used (FSR 3 chosen,
     // or a card without DLSS Frame Generation).
     if s.contains_key("VICTORY_FSR_FRAMEGEN") {
@@ -1011,7 +1028,7 @@ mod tests {
     #[test]
     fn a_plain_start_is_the_launchers() {
         let dir = Path::new(r"C:\nvidia");
-        let (s, series_s) = settings(&options(), &[], Some(dir));
+        let (s, series_s) = settings(&options(), &[], Some(dir), None);
         assert!(!series_s);
         for (k, v) in SETTINGS {
             assert_eq!(s.get(*k).map(String::as_str), Some(*v), "{k}");
@@ -1030,7 +1047,7 @@ mod tests {
 
     #[test]
     fn without_nvidias_files_there_is_no_dlss() {
-        let (s, _) = settings(&options(), &[], None);
+        let (s, _) = settings(&options(), &[], None, None);
         let get = |k: &str| s.get(k).map(String::as_str);
         assert!(!s.contains_key("VICTORY_DLSS") && !s.contains_key("VICTORY_FRAMEGEN"));
         assert_eq!(get("VICTORY_MENU_DLSS"), Some("off"));
@@ -1045,14 +1062,14 @@ mod tests {
         let mut o = options();
         o.framegen = Some(3);
         let menu = parse_menu("VICTORY_MENU_FG_TYPE=fsr\r\n");
-        let (s, _) = settings(&o, &menu, Some(Path::new("x")));
+        let (s, _) = settings(&o, &menu, Some(Path::new("x")), None);
         let get = |k: &str| s.get(k).map(String::as_str);
         assert_eq!((get("VICTORY_DLSS"), get("VICTORY_FRAMEGEN")), (Some("1"), None));
         assert_eq!((get("VICTORY_FSR_FRAMEGEN"), get("VICTORY_FRAMEGEN_X")), (Some("1"), Some("3")));
         assert_eq!((get("VICTORY_MENU_FG_TYPE"), get("VICTORY_MENU_FRAMEGEN")), (Some("fsr"), Some("3")));
         // dlss: no FSR 3
         o.fg_type = "dlss".to_owned();
-        let (s, _) = settings(&o, &[], Some(Path::new("x")));
+        let (s, _) = settings(&o, &[], Some(Path::new("x")), None);
         assert_eq!((s.get("VICTORY_FRAMEGEN").map(String::as_str), s.get("VICTORY_FSR_FRAMEGEN")), (Some("1"), None));
     }
 
@@ -1063,7 +1080,7 @@ mod tests {
              VICTORY_MENU_DLSS=performance\r\nVICTORY_MENU_FPS=60\r\nVICTORY_BVH_BUILDER=\r\n\
              VICTORY_AMBIENT=0.5\r\nVICTORY_EARLY_DEPTH=\r\nnot a setting=1\r\n",
         );
-        let (s, series_s) = settings(&options(), &menu, Some(Path::new("x")));
+        let (s, series_s) = settings(&options(), &menu, Some(Path::new("x")), None);
         let get = |k: &str| s.get(k).map(String::as_str);
         assert!(series_s);
         // the Series S profile has no picture size of its own
@@ -1077,12 +1094,33 @@ mod tests {
         assert_eq!(get("VICTORY_MENU_FRAMEGEN"), Some("6"));
     }
 
+    /// The F1 menu's AMD FSR UPSCALING choice, on a Radeon with AMD's files: VICTORY_FSR at that
+    /// scale, no DLSS beside it, and AMD's frame generation riding on that upscaling (which, on a
+    /// card without DLSS, it was never made ready for before).
+    #[test]
+    fn amds_upscaler_from_the_menu_carries_amds_frame_generation() {
+        let mut o = options();
+        o.dlss = "off".to_owned();
+        o.framegen = Some(2);
+        let menu = parse_menu("VICTORY_MENU_FSR=balanced\nVICTORY_MENU_FG_TYPE=fsr\n");
+        let (s, _) = settings(&o, &menu, None, Some(Path::new("C:/amd")));
+        let get = |k: &str| s.get(k).map(String::as_str);
+        assert_eq!((get("VICTORY_FSR"), get("VICTORY_FSR_MODE")), (Some("1"), Some("balanced")));
+        assert_eq!(get("VICTORY_FIDELITYFX_DIR"), Some("C:/amd"));
+        assert_eq!((get("VICTORY_DLSS"), get("VICTORY_FRAMEGEN")), (None, None));
+        assert_eq!((get("VICTORY_FSR_FRAMEGEN"), get("VICTORY_FRAMEGEN_X")), (Some("1"), Some("2")));
+        // Without AMD's files there is no such upscaling, and no frame generation on it.
+        let (s, _) = settings(&o, &menu, None, None);
+        let get = |k: &str| s.get(k).map(String::as_str);
+        assert_eq!((get("VICTORY_FSR"), get("VICTORY_FRAMEGEN_X")), (None, None));
+    }
+
     #[test]
     fn options_and_set_are_applied() {
         let mut o = options();
         (o.res, o.dlss, o.framegen, o.fps) = ("1080to1440".to_owned(), "off".to_owned(), Some(4), 30);
         o.more = vec!["VICTORY_AMBIENT=0".to_owned(), "VICTORY_NEW = 2".to_owned()];
-        let (s, _) = settings(&o, &[], Some(Path::new("x")));
+        let (s, _) = settings(&o, &[], Some(Path::new("x")), None);
         let get = |k: &str| s.get(k).map(String::as_str);
         assert_eq!((get("VICTORY_RENDER_1080P"), get("VICTORY_NATIVE_1440P")), (Some("1"), None));
         // no DLSS, so no frame generation either

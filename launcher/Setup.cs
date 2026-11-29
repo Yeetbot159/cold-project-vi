@@ -10,6 +10,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
@@ -596,6 +597,21 @@ namespace VIctoryLauncher
                 Auto = false,
             });
             steps.Add(new Step {
+                Title = L("AMD FSR files (upscaling and frame generation)", "Ficheiros FSR da AMD (upscaling e geracao de frames)", "Fichiers FSR d'AMD (upscaling et génération d'images)"),
+                Why = L("AMD's own upscaler (FSR Upscaling 4) and AMD's frame generation, from AMD's GitHub: about 88 MB (39 KB + 58 MB + 30 MB), AMD's licence beside them. A Radeon only; nothing is downloaded without this step or PLAY.",
+                        "O upscaler da AMD (FSR Upscaling 4) e a geracao de frames da AMD, do GitHub da AMD: cerca de 88 MB (39 KB + 58 MB + 30 MB), com a licenca da AMD ao lado. So numa Radeon; nada e descarregado sem este passo ou o JOGAR.",
+                        "L'upscaler d'AMD (FSR Upscaling 4) et sa génération d'images, depuis le GitHub d'AMD : environ 88 Mo (39 Ko + 58 Mo + 30 Mo), avec la licence d'AMD à côté. Radeon uniquement ; rien n'est téléchargé sans cette étape ou JOUER."),
+                FixText = L("Download them", "Descarregar", "Télécharger"),
+                Check = () => {
+                    if (!hasRadeon) return -1;
+                    var missing = FsrMissing();
+                    return missing.Count == 0 ? 1 : 0;
+                },
+                Applies = () => hasRadeon,
+                Fix = () => { var ok = FetchFsr(); BeginInvoke(new Action(Refresh2)); return ok; },
+                Auto = false,
+            });
+            steps.Add(new Step {
                 Title = "Resizable BAR",
                 Why = L("Lets the CPU write straight into all of the video memory (faster copies). It is switched on in the PC's BIOS/UEFI: the guide shows how.",
                         "Deixa o processador escrever diretamente em toda a VRAM (copias mais rapidas). Liga-se na BIOS/UEFI do PC: o guia mostra como."),
@@ -768,6 +784,80 @@ namespace VIctoryLauncher
             if (overrideArgs != null) args += " --override \"" + overrideArgs + "\"";
             Log("winget " + args);
             return RunWait("winget", args, false) == 0;
+        }
+
+        // ---------------------------------------------------------------- AMD's FSR files (Setup step)
+        // AMD's three DLLs, fetched from AMD's own GitHub by scripts\get-amd-fsr.ps1 (or the engine's
+        // `get-fsr`), each checked against the SHA-256 of the copies this fork was tested with, into
+        // FidelityFxDir. AMD's licence, saved beside them. 39 KB + 58 MB + 30 MB: about 88 MB, shown
+        // before anything is downloaded.
+        static readonly string[] FsrFiles = new[] {
+            "amd_fidelityfx_loader_dx12.dll",          // 39 KB
+            "amd_fidelityfx_upscaler_dx12.dll",        // 58 MB: FSR Upscaling 4's ML model and the analytical one
+            "amd_fidelityfx_framegeneration_dx12.dll", // 30 MB: AMD's frame generation
+        };
+        static readonly Dictionary<string, string> FsrHashes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+            { "amd_fidelityfx_loader_dx12.dll", "E2191D3C0828BE45EB8AFFD4E3EC0378F2293ADC345B772A7170EDCF3B021ECB" },
+            { "amd_fidelityfx_framegeneration_dx12.dll", "E6843252F58B0341A0D80F6A20BC0D840643EE95BC48C22CAC08745344577BB6" },
+            { "amd_fidelityfx_upscaler_dx12.dll", "AAD4FCCCCB29084A655F9A4F9F613BD22C8C03FB4A0F8840148CC6543B4CCACE" },
+        };
+
+        /// Which of AMD's files are missing (or do not match their hash) in the folder.
+        static List<string> FsrMissing()
+        {
+            var missing = new List<string>();
+            foreach (var name in FsrFiles)
+            {
+                var path = Path.Combine(FidelityFxDir, name);
+                if (!File.Exists(path)) { missing.Add(name); continue; }
+                try
+                {
+                    using (var sha = SHA256.Create())
+                    using (var f = File.OpenRead(path))
+                    {
+                        var hash = string.Concat(sha.ComputeHash(f).Select(b => b.ToString("X2")));
+                        if (!string.Equals(hash, FsrHashes[name], StringComparison.OrdinalIgnoreCase)) missing.Add(name + " (hash)");
+                    }
+                }
+                catch (Exception) { missing.Add(name + " (unreadable)"); }
+            }
+            return missing;
+        }
+
+        /// Fetches AMD's files with the script (curl or Invoke-WebRequest inside it), verifies every
+        /// hash again here, and says what happened. True only with all three present and verified.
+        bool FetchFsr()
+        {
+            var script = SourceDir == null ? null : Path.Combine(SourceDir, "scripts", "get-amd-fsr.ps1");
+            if (script == null || !File.Exists(script))
+            {
+                Log(L("scripts\\get-amd-fsr.ps1 is not beside the launcher: no source for AMD's files.",
+                      "scripts\\get-amd-fsr.ps1 nao esta ao lado do launcher: sem origem para os ficheiros da AMD.",
+                      "scripts\\get-amd-fsr.ps1 n'est pas à côté du launcher : pas de source pour les fichiers d'AMD."));
+                return false;
+            }
+            Log(L("Downloading AMD's FSR files (about 88 MB) into " + FidelityFxDir, "A descarregar os ficheiros FSR da AMD (cerca de 88 MB) para " + FidelityFxDir,
+                  "Téléchargement des fichiers FSR d'AMD (environ 88 Mo) dans " + FidelityFxDir));
+            var code = RunWait("powershell", "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" -To \"" + FidelityFxDir + "\"", true);
+            var missing = FsrMissing();
+            if (missing.Count == 0)
+            {
+                Log(L("AMD's FSR files are in place and match their SHA-256 (about 88 MB, AMD's licence beside them: amd-fidelityfx-license.md).",
+                      "Os ficheiros FSR da AMD estao no lugar e batem com o SHA-256 (cerca de 88 MB, licenca da AMD ao lado: amd-fidelityfx-license.md).",
+                      "Les fichiers FSR d'AMD sont en place et correspondent à leur SHA-256 (environ 88 Mo, licence d'AMD à côté : amd-fidelityfx-license.md)."));
+                return true;
+            }
+            // Three different failures, three different words: nothing downloaded, a hash that does
+            // not match, or a partial folder.
+            var anyPresent = FsrFiles.Any(n => File.Exists(Path.Combine(FidelityFxDir, n)));
+            Log(anyPresent
+                ? L("AMD's FSR files: downloaded, but these are missing or do not match: " + string.Join(", ", missing) + ". Press the step again (a dropped connection leaves a part).",
+                    "Ficheiros FSR da AMD: descarregados, mas faltam estes ou nao batem: " + string.Join(", ", missing) + ". Carrega outra vez no passo (uma ligacao caida deixa uma parte).",
+                    "Fichiers FSR d'AMD : téléchargés, mais ceux-ci manquent ou ne correspondent pas : " + string.Join(", ", missing) + ". Relance l'étape (une connexion coupée laisse une partie).")
+                : L("AMD's FSR files: nothing arrived (exit " + code + "). Check the connection, or run scripts\\get-amd-fsr.ps1 yourself; github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK.",
+                    "Ficheiros FSR da AMD: nao chegou nada (codigo " + code + "). Verifica a ligacao, ou corre scripts\\get-amd-fsr.ps1; github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK.",
+                    "Fichiers FSR d'AMD : rien n'est arrivé (code " + code + "). Vérifie la connexion, ou lance scripts\\get-amd-fsr.ps1 ; github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK."));
+            return false;
         }
 
         static bool HasCppTools()

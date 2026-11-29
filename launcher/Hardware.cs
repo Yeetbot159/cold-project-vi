@@ -414,17 +414,34 @@ namespace VIctoryLauncher
         {
             // Another frame generation picked: the driver's Smooth Motion goes off, or the frames would be doubled twice.
             if (canSmooth && !rtxFrameGen && smoothState == "on") ApplySmooth(false, false);
-            // AMD Fluid Motion Frames: on with the box; off again only if the launcher turned it on (it is every game's).
+            // AMD Fluid Motion Frames: on with the box. Two frame generations must never run at once
+            // (the driver's AFMF for every game, AMD's SDK effect or ours in the engine for this one),
+            // so when this start uses another one the driver's goes off even if AMD Software turned it
+            // on -- and the log says which one runs and why (2026-11-29).
             if (hasRadeon && !hasNvidia)
             {
                 bool want = smoothBox.Checked && AfmfHere;
-                if (want || ReadSetting("afmf_by_launcher") == "1")
+                bool quiet = smoothBox.Checked && !AfmfHere;
+                if (want || quiet || ReadSetting("afmf_by_launcher") == "1")
                     // Beside the start (a child process that can take a second): the driver applies it to the game's frames.
                     new Thread(() => {
-                        var now = AmdFluidMotion.Ask(want ? "on" : "off");
-                        if (want && now == "on") WriteSetting("afmf_by_launcher", "1");
-                        if (!want && now == "off") WriteSetting("afmf_by_launcher", "0");
-                        try { BeginInvoke(new Action(() => Log("AMD Fluid Motion Frames: " + now))); } catch (Exception) { }
+                        var said = AmdFluidMotion.View(quiet);
+                        bool on = said.Contains("afmf=on");
+                        if (want && on) WriteSetting("afmf_by_launcher", "1");
+                        if (!want && !quiet && said.Contains("afmf=off")) WriteSetting("afmf_by_launcher", "0");
+                        var why = want
+                            ? L("the Radeon driver's, this start (it applies to every game while on)",
+                                "a do driver Radeon, neste arranque (aplica-se a todos os jogos enquanto ligada)",
+                                "celle du pilote Radeon, pour ce démarrage (valable pour tous les jeux tant qu'activée)")
+                            : quiet
+                                ? L("not the driver's AFMF: this start uses another frame generation, so AFMF is off so as not to make the frames twice",
+                                    "nao a AFMF do driver: este arranque usa outra geracao de frames, por isso a AFMF fica desligada para nao duplicar frames",
+                                    "pas l'AFMF du pilote : ce démarrage utilise une autre génération d'images, donc AFMF est désactivé pour ne pas doubler les images")
+                                : L("off (the launcher had turned it on for another setting)",
+                                    "desligada (o launcher tinha-a ligado para outra escolha)",
+                                    "désactivée (le launcher l'avait activée pour un autre réglage)");
+                        WriteSetting("frame_gen_engine", want ? "afmf" : FgChoice);
+                        try { BeginInvoke(new Action(() => Log(L("Frame generation", "Geracao de frames", "Génération d'images") + ": " + why + " — " + said))); } catch (Exception) { }
                     }) { IsBackground = true }.Start();
             }
             if (rtxFrameGen)

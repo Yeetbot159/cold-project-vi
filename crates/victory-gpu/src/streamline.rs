@@ -747,6 +747,15 @@ pub fn adapter_name() -> Option<String> {
     default_adapter().map(|a| a.0)
 }
 
+/// Whether a Radeon is the card the title runs on: AMD's FSR upscaler is offered there, and
+/// nowhere else (the same rule the launcher's box uses: a Radeon and no NVIDIA).
+pub fn adapter_is_radeon() -> bool {
+    adapter_name().is_some_and(|name| {
+        let name = name.to_ascii_uppercase();
+        (name.contains("RADEON") || name.contains("AMD")) && !name.contains("NVIDIA")
+    })
+}
+
 /// Whether a card of this name runs DLSS Frame Generation: a GeForce RTX of
 /// the 40 or 50 series ("NVIDIA GeForce RTX 4070 SUPER", "... RTX 5090 Laptop GPU"),
 /// or a workstation card of those generations ("NVIDIA RTX 2000 Ada Generation",

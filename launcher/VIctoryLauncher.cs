@@ -64,6 +64,9 @@ namespace VIctoryLauncher
             if (args.Contains("--rebar-profile")) return SmoothMotion.SetRebar(true) == null ? 0 : 1;
             // AMD Fluid Motion Frames through ADLX, in a process of its own (AmdFluidMotion.cs).
             if (args.Contains("--afmf")) return AmdFluidMotion.Child(args);
+            // The driver's own view through ADLX (AFMF, its FSR upscaling and frame generation
+            // upgrade), in a process of its own: a guess that ends it ends nothing else.
+            if (args.Contains("--adlx")) return AmdFluidMotion.Child(args);
             // After an update: the launcher it replaced ends first (it still holds the one-launcher lock).
             int wait = Array.IndexOf(args, "--wait-pid");
             int pid;
@@ -2211,6 +2214,8 @@ namespace VIctoryLauncher
             // The F1 menu (crates\victory-gpu\src\host\menu.rs): the launcher's choices as it shows them (it does not
             // change them there: the Play page does), then the switches a player changed in it.
             if (!e.ContainsKey("VICTORY_MENU_DLSS")) set("VICTORY_MENU_DLSS", "off");
+            // AMD's upscaler (VICTORY_FSR): the F1 menu's line for it, once the app has the files.
+            if (!e.ContainsKey("VICTORY_MENU_FSR")) set("VICTORY_MENU_FSR", FsrMode == "off" ? "" : FsrMode);
             if (!e.ContainsKey("VICTORY_MENU_FRAMEGEN")) set("VICTORY_MENU_FRAMEGEN", "0");
             if (!e.ContainsKey("VICTORY_MENU_FG_TYPE")) set("VICTORY_MENU_FG_TYPE", "auto");
             set("VICTORY_MENU_FPS", e.ContainsKey("VICTORY_FPS_MAX") ? e["VICTORY_FPS_MAX"] : "1000");

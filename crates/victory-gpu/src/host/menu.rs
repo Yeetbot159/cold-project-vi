@@ -140,11 +140,15 @@ const ITEMS: &[Item] = &[
         about: "NVIDIA DLSS DRAWS THE WORLD SMALLER AND REBUILDS IT SHARP. QUALITY LOOKS BEST, PERFORMANCE IS THE FASTEST. RTX CARDS ONLY." },
     Item { var: "VICTORY_DLSS_PRESET", label: "DLSS MODEL", values: &[("", "DEFAULT"), ("k", "K"), ("j", "J"), ("m", "M"), ("l", "L")], live: false,
         about: "THE DLSS MODEL. DEFAULT IS USUALLY BEST, TRY K OR M IF MOVING THINGS SMEAR." },
+    // AMD's own upscaler in place of the title's own (VICTORY_FSR, VICTORY_FSR_MODE): a Radeon's
+    // answer to DLSS, and one of them at a time. Hidden where no Radeon runs.
+    Item { var: "VICTORY_MENU_FSR", label: "AMD FSR UPSCALING", values: &[("", "OFF"), ("quality", "QUALITY"), ("balanced", "BALANCED"), ("performance", "PERFORMANCE")], live: false,
+        about: "AMD FSR DRAWS THE WORLD SMALLER AND REBUILDS IT SHARP: THE RADEON UPSCALER, WHERE DLSS IS NVIDIA. QUALITY LOOKS BEST, PERFORMANCE IS THE FASTEST." },
     Item { var: "VICTORY_MENU_FRAMEGEN", label: "FRAME GENERATION", values: &[("0", "OFF"), ("2", "2X"), ("3", "3X"), ("4", "4X"), ("5", "5X"), ("6", "6X (MOST)")], live: false,
         about: "MADE-UP FRAMES BETWEEN THE GAME FRAMES: SMOOTHER MOTION, A LITTLE MORE INPUT LAG. THE GAME ITSELF DOES NOT RUN FASTER." },
     // DLSS Frame Generation where it runs (RTX 40 and later), else AMD's FSR 3 (2X only: it reads
     // the upscaling, DLSS's or AMD's own with VICTORY_FSR=1).
-    Item { var: "VICTORY_MENU_FG_TYPE", label: "FRAME GEN TYPE", values: &[("auto", "AUTO"), ("dlss", "DLSS"), ("fsr", "FSR 3")], live: false,
+    Item { var: "VICTORY_MENU_FG_TYPE", label: "FRAME GEN TYPE", values: &[("auto", "AUTO"), ("dlss", "DLSS"), ("fsr", "AMD FSR FG")], live: false,
         about: "DLSS FRAME GEN NEEDS AN RTX 40 OR 50 (RTX 20/30: MFG UNLOCKER). FSR 3 GIVES 2X ON DLSS UPSCALING, OR ON THE RADEON FSR UPSCALER." },
     // Someone else's mod (apps\victory\src\play.rs): downloaded at the next start, then loaded.
     Item { var: MFG, label: "MFG UNLOCKER (MOD, RTX 20/30)", values: UNSET_ON, live: false,
@@ -257,9 +261,11 @@ fn locked(item: &Item) -> bool {
             || item.var == "VICTORY_MENU_FRAMEGEN" && !crate::streamline::framegen_live())
 }
 
-/// A line that does not apply to this start: the launcher always plays the Series S profile.
+/// A line that does not apply to this start: the launcher always plays the Series S profile,
+/// and AMD's upscaler is offered only where a Radeon runs it.
 fn hidden(item: &Item) -> bool {
     by_launcher() && matches!(item.var, "VICTORY_MENU_CONSOLE" | "VICTORY_MENU_RES")
+        || item.var == "VICTORY_MENU_FSR" && !crate::streamline::adapter_is_radeon()
 }
 
 /// A line of the box: its letters, the colour of each, and the colour behind them.
@@ -1234,6 +1240,22 @@ impl Menu {
             return;
         }
         self.change(i, step);
+        // One upscaling at a time: AMD's upscaler and DLSS do the same work, and asking for both
+        // on a card that has both (a Radeon cannot) would leave the choice to whichever loaded.
+        let other = |var: &str| ITEMS.iter().position(|it| it.var == var);
+        match ITEMS[i].var {
+            "VICTORY_MENU_FSR" if !self.values[i].is_empty() => {
+                if let Some(at) = other("VICTORY_MENU_DLSS") {
+                    self.values[at] = "off".to_owned();
+                }
+            }
+            "VICTORY_MENU_DLSS" if self.values[i] != "off" => {
+                if let Some(at) = other("VICTORY_MENU_FSR") {
+                    self.values[at].clear();
+                }
+            }
+            _ => {}
+        }
         if self.save() && live(&ITEMS[i]) {
             self.note = "SAVED. ON NOW".to_owned();
         }
