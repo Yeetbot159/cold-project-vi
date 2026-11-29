@@ -19,6 +19,12 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.48",
+            "  •  More FPS for a third of the players: the ray tracing shaders are skipped again for launchers without their scripts folder (10.7 -> 15.9 FPS in the reports).",
+            "  •  F1's RAY TRACING only when chosen again: an old setting no longer turns the slow ray tracing on.",
+            "  •  VIctory frame generation 2X to 10X on any card (F1: FRAME GENERATION, type VICTORY).",
+            "  •  The game is found in more places; an old graphics driver is said; Lossless Scaling starts with the game if you own it.",
+            "",
             "IN 0.3.47",
             "  •  NVIDIA: when Resizable BAR is on in the BIOS, the launcher turns it on for the game in the driver by itself (asks once if Windows wants administrator rights).",
             "",
@@ -222,6 +228,12 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.48",
+            "  •  Mais FPS para um terco dos jogadores: os shaders de ray tracing voltam a ser saltados em launchers sem a pasta scripts (10,7 -> 15,9 FPS nos relatorios).",
+            "  •  O RAY TRACING do F1 so quando escolhido de novo: uma definicao antiga ja nao liga o ray tracing lento.",
+            "  •  Geracao de frames VIctory de 2X a 10X em qualquer placa (F1: FRAME GENERATION, tipo VICTORY).",
+            "  •  O jogo e encontrado em mais sitios; um driver grafico antigo e avisado; o Lossless Scaling abre com o jogo se o tiveres.",
+            "",
             "NA 0.3.47",
             "  •  NVIDIA: com o Resizable BAR ligado na BIOS, o launcher liga-o sozinho para o jogo no driver (pergunta uma vez se o Windows pedir administrador).",
             "",
@@ -425,6 +437,12 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.48",
+            "  •  Plus de FPS pour un tiers des joueurs : les shaders de ray tracing sont de nouveau sautés pour les lanceurs sans dossier scripts (10,7 -> 15,9 FPS).",
+            "  •  Le RAY TRACING du F1 seulement s'il est choisi à nouveau : un ancien réglage ne l'allume plus.",
+            "  •  Génération d'images VIctory de 2X à 10X sur toute carte (F1 : FRAME GENERATION, type VICTORY).",
+            "  •  Le jeu est trouvé à plus d'endroits ; un vieux pilote graphique est signalé ; Lossless Scaling se lance avec le jeu si tu l'as.",
+            "",
             "DANS LA 0.3.47",
             "  •  NVIDIA : avec le Resizable BAR activé dans le BIOS, le lanceur l'active seul pour le jeu dans le pilote (demande une fois si Windows veut les droits administrateur).",
             "",

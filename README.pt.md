@@ -160,6 +160,10 @@ e menos buffers feitos de antemão: até 1,6 GB a menos de memória do PC empres
 
 **0.3.47:** NVIDIA: com o Resizable BAR ligado na BIOS, o launcher liga-o sozinho para o victory.exe no driver.
 
+**0.3.48:** os shaders de ray tracing voltam a ser saltados em launchers sem a pasta scripts (um terço dos jogadores: 10,7
+-> 15,9 FPS), o RAY TRACING do F1 só quando escolhido de novo, geração de frames VIctory 2X-10X em qualquer placa, o jogo
+encontrado em mais sítios, aviso de driver antigo, Lossless Scaling aberto com o jogo para quem o tem.
+
 ## Progresso na escala do PortWatch VI
 
 **Cerca de 79 %** (27/11/2026: o portátil do autor, RTX 5070 Ti, e jogadores com 30 fps estáveis). A escala do PortWatch: até 50 %,

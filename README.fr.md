@@ -162,6 +162,10 @@ de 10 Go+) et moins de tampons préparés : jusqu'à 1,6 Go de mémoire du PC pr
 
 **0.3.47 :** NVIDIA : avec le Resizable BAR activé dans le BIOS, le lanceur l'active seul pour victory.exe dans le pilote.
 
+**0.3.48 :** les shaders de ray tracing de nouveau sautés pour les lanceurs sans dossier scripts (un tiers des joueurs : 10,7
+-> 15,9 FPS), le RAY TRACING du F1 seulement s'il est choisi à nouveau, génération d'images VIctory 2X-10X sur toute carte,
+le jeu trouvé à plus d'endroits, vieux pilote signalé, Lossless Scaling lancé avec le jeu pour ses propriétaires.
+
 ## Progression sur l'échelle de PortWatch VI
 
 **Environ 79 %** (27/11/2026 : le portable de l'auteur, RTX 5070 Ti, et des joueurs à 30 fps stables). L'échelle de PortWatch :

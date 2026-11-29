@@ -2073,8 +2073,13 @@ namespace VIctoryLauncher
             set("VICTORY_INF_AS", "65504");
             set("VICTORY_DYNAMIC_SLOTS", "524288");
             set("VICTORY_WAVE_WIDE_DIGESTS", "7099a57fded142613b44f410463d6be6");
+            // The ray-traced passes' pipelines are skipped (their rays miss, VICTORY_BVH_MISS). The list came only from
+            // a scripts folder beside the launcher or its source: 67 of 123 games of 0.3.44-0.3.47 had none (a launcher
+            // updated by itself, or copied to Downloads) and ran ~1,100 of them for nothing, 12.8 FPS against 15.7.
+            // The launcher carries it now (build-launcher.cmd) and writes it beside its data.
             var skip = Path.Combine(SourceDir ?? root, "scripts", "rt_off_hashes.txt");
-            if (File.Exists(skip)) set("VICTORY_SKIP_PIPELINES", "@" + skip);
+            if (!File.Exists(skip)) skip = OwnRtOffList();
+            if (skip != null && File.Exists(skip)) set("VICTORY_SKIP_PIPELINES", "@" + skip);
 
             var m = Selected;
             if (m.Scale != null)
@@ -2222,6 +2227,9 @@ namespace VIctoryLauncher
                     var k = line.Substring(0, i).Trim();
                     var v = line.Substring(i + 1).Trim();
                     if (k.StartsWith("VICTORY_MENU_")) { menu[k] = v; continue; }
+                    // F1's RAY TRACING is VICTORY_MENU_RT now: a VICTORY_BVH_BUILDER=1 saved before 0.3.42, when it did
+                    // nothing, ran the ray tracing after it and cost a third of the FPS of players who never chose it.
+                    if (k == "VICTORY_BVH_BUILDER") continue;
                     if (!k.StartsWith("VICTORY_") || k == "VICTORY_MFG_UNLOCKER"
                         || k == "VICTORY_GAME_DIR" || k == "VICTORY_DATA_DIR" || k == "VICTORY_CACHE_DIR") continue;
                     string before;
@@ -2317,6 +2325,12 @@ namespace VIctoryLauncher
                 }
                 else if (x >= 2) Log(L("F1 asked for frame generation, which needs DLSS on.", "O F1 pediu geracao de frames, que precisa do DLSS ligado.", "F1 a demandé la génération d'images, qui a besoin du DLSS."));
             }
+            // F1's RAY TRACING (VICTORY_MENU_RT): the game's ray tracing, only when chosen there since 0.3.48.
+            if (menu.TryGetValue("VICTORY_MENU_RT", out v) && v == "1")
+            {
+                e["VICTORY_BVH_BUILDER"] = "1"; e["VICTORY_MENU_RT"] = "1";
+                said("VICTORY_BVH_BUILDER", "1");
+            }
             if (menu.TryGetValue("VICTORY_MENU_FPS", out v) && int.TryParse(v, out x) && x >= 1 && x <= 1000 && (!e.TryGetValue("VICTORY_MENU_FPS", out before) || before != v))
             {
                 if (x >= 1000) e.Remove("VICTORY_FPS_MAX"); else e["VICTORY_FPS_MAX"] = x.ToString();
@@ -2326,6 +2340,25 @@ namespace VIctoryLauncher
         }
 
         internal static int WideThreads(int logical) { return Math.Max(2, Math.Min(24, Math.Min(logical * 3 / 4, logical - 4))); }
+
+        // The launcher's own copy of scripts\rt_off_hashes.txt (a resource), written beside its data when it differs.
+        string OwnRtOffList()
+        {
+            try
+            {
+                byte[] bytes;
+                using (var s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("rt_off_hashes.txt"))
+                {
+                    if (s == null) return null;
+                    using (var m = new MemoryStream()) { s.CopyTo(m); bytes = m.ToArray(); }
+                }
+                var file = Path.Combine(dataRoot, "rt_off_hashes.txt");
+                Directory.CreateDirectory(dataRoot);
+                if (!File.Exists(file) || new FileInfo(file).Length != bytes.Length) File.WriteAllBytes(file, bytes);
+                return file;
+            }
+            catch (Exception) { return null; }
+        }
 
         const int RestartExitCode = 75;
 

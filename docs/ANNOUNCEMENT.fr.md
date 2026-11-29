@@ -1,6 +1,8 @@
-## Julia's Launcher 0.3.47 est sortie 🚀
+## Julia's Launcher 0.3.48 est sortie 🚀
 
 **Fluide, plus de FPS, des textures qui chargent**
+📈 **Plus de FPS pour un tiers d'entre vous :** les shaders de ray tracing sont de nouveau sautés là où le lanceur n'avait pas son dossier scripts (10,7 -> 15,9 FPS), et un ancien réglage F1 n'allume plus le ray tracing lent.
+🎞️ **Génération d'images jusqu'à 10X sur toute carte :** F1 > FRAME GENERATION, type VICTORY.
 🚀 **Les FPS de la 0.3.40 reviennent :** la correction des visages étirés divisait les FPS par deux sur beaucoup de PC, elle est coupée ; F1 la rallume (FIX STRETCHED FACES). Plus de visages en confettis ni avec seulement les yeux et les dents.
 🧊 **Beaucoup moins de saccades :** 5-6 courtes par partie au lieu de 25-88, et plus de gels jusqu'à 2 secondes.
 ⚡ **Tous les préréglages mis à jour.** Deux vieux réglages freinaient les préréglages légers : les tampons du jeu gardés hors de la carte graphique, et des textures chargées en partie seulement. **Ultra bas passe de 7 à 28 FPS** sur le même PC, avec toutes les textures entières et moins de VRAM et de RAM.

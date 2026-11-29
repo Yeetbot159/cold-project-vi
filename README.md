@@ -183,6 +183,10 @@ fewer buffers made ahead: up to 1.6 GB less of the PC's memory lent to the card,
 
 **0.3.47:** NVIDIA: with Resizable BAR on in the BIOS, the launcher turns it on for victory.exe in the driver by itself.
 
+**0.3.48:** the ray tracing shaders skipped again for launchers without their scripts folder (a third of the players: 10.7 ->
+15.9 FPS), F1's RAY TRACING only when chosen again, VIctory frame generation 2X-10X on any card, the game found in more
+places, an old graphics driver said, Lossless Scaling started with the game for its owners.
+
 ## Progress on PortWatch VI's scale
 
 **About 79 %** (27/11/2026: the author's RTX 5070 Ti laptop, and players reporting a steady 30 fps). PortWatch's scale: up to 50 %,
