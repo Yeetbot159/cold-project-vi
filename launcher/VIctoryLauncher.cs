@@ -2045,6 +2045,10 @@ namespace VIctoryLauncher
             // Beefy PC mode driving, RTX 5070 Ti laptop: 5-6 frames over 150 ms a session instead of 25-88, the
             // longest 377-538 ms instead of up to 2.4 s, one FPS drop instead of 3-4; the same FPS (28/11/2026).
             set("VICTORY_SECTION_MB", "2");
+            // Radeon cards: the GPU's crash notes (breadcrumbs and the faulting address, no texts), so a removed or
+            // reset device says which list and command it stopped in. 0.3.25's reports: 20 Radeon games (RX 6600-7900)
+            // ended in DXGI_ERROR_DEVICE_RESET with "no breadcrumbs", nothing to go on.
+            if (hasRadeon && !hasNvidia) set("VICTORY_D3D12_DRED", "light");
             // The NVIDIA fork's lighting, and the one wave64 water program that translates right.
             set("VICTORY_BVH_MISS", "1");
             set("VICTORY_AMBIENT_AIR", "1.5");

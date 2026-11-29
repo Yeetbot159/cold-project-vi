@@ -19,6 +19,11 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.31",
+            "  •  PCs of 24 GB of RAM or less: PLAY warns when Windows cannot promise enough memory for a whole session, not only for the start.",
+            "  •  A game that ran out of memory says so, with what to do (it showed as an error code).",
+            "  •  Radeon cards: the GPU's crash notes go into the log, so its freezes can be found and fixed.",
+            "",
             "IN 0.3.30",
             "  •  Far fewer stutters: 5-6 short hitches a session instead of 25-88, none of up to 2.4 s (the console's memory mapped in 2 MB pieces).",
             "  •  Closing the game's window is no longer reported as an error, and no longer moves you to another engine.",
@@ -158,6 +163,11 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.31",
+            "  •  PCs com 24 GB de RAM ou menos: o JOGAR avisa quando o Windows nao consegue prometer memoria para uma sessao inteira, nao so para o arranque.",
+            "  •  Um jogo que ficou sem memoria diz-to, com o que fazer (aparecia como um codigo de erro).",
+            "  •  Placas Radeon: as notas de falha da placa vao para o log, para os bloqueios dela poderem ser encontrados e corrigidos.",
+            "",
             "NA 0.3.30",
             "  •  Muito menos engasgos: 5-6 curtos por sessao em vez de 25-88, nenhum ate 2,4 s (a memoria da consola mapeada em pedacos de 2 MB).",
             "  •  Fechar a janela do jogo ja nao conta como erro, nem te muda para outro motor.",
@@ -297,6 +307,11 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.31",
+            "  •  PC de 24 Go de RAM ou moins : JOUER prévient quand Windows ne peut pas garantir assez de mémoire pour toute une partie, pas seulement le démarrage.",
+            "  •  Une partie qui a manqué de mémoire le dit, avec quoi faire (elle apparaissait comme un code d'erreur).",
+            "  •  Cartes Radeon : les notes de plantage de la carte vont dans le log, pour trouver et corriger ses blocages.",
+            "",
             "DANS LA 0.3.30",
             "  •  Beaucoup moins de saccades : 5-6 courtes par partie au lieu de 25-88, aucune jusqu'à 2,4 s (la mémoire de la console mappée par morceaux de 2 Mo).",
             "  •  Fermer la fenêtre du jeu n'est plus compté comme une erreur, et ne te fait plus changer de moteur.",
