@@ -360,10 +360,14 @@ namespace VIctoryLauncher
             public int NodeY;
             public Label Text, Detail;
             public Pill Button;
-            public int State = -2;       // -2: not checked yet
+            public int State = -2;       // -2: not checked yet; -1: not needed on this PC; -3: the check itself failed
+            public string CheckError;    // why the last check failed (State -3)
         }
 
         readonly List<Step> steps = new List<Step>();
+        static int ThrowCheck(string why) { throw new InvalidOperationException(why); }
+        // AMD Fluid Motion Frames as ADLX last said it: on, off, unsupported, or what went wrong.
+        volatile string afmfState = "";
         LoadBar setupBar;
         Pill everything;
         volatile bool setupBusy;
@@ -471,12 +475,15 @@ namespace VIctoryLauncher
         void ShowSummary()
         {
             if (setupHead == null) return;
+            // A step whose check failed counts as known and not ready: "Everything is ready" never rests on it.
             int known = steps.Count(s => s.State != -1 && s.State != -2), ready = steps.Count(s => s.State == 1);
+            int notChecked = steps.Count(s => s.State == -3);
             setupHead.RightValue = known == 0
                 ? L("Checking your PC...", "A verificar o teu PC...", "Vérification de ton PC...")
                 : ready == known
                     ? L("Everything is ready.", "Esta tudo pronto.", "Tout est prêt.")
-                    : string.Format(L("{0} of {1} ready", "{0} de {1} prontos", "{0} sur {1} prêts"), ready, known);
+                    : string.Format(L("{0} of {1} ready", "{0} de {1} prontos", "{0} sur {1} prêts"), ready, known)
+                        + (notChecked > 0 ? string.Format(L(", {0} could not be checked", ", {0} por verificar", ", {0} non vérifiés"), notChecked) : "");
             setupHead.RightColor = known > 0 && ready == known ? Theme.Good : Theme.Cyan;
             // The line down the nodes fills as far as the steps are done in a row (a step this PC does not need passes).
             if (tline != null)
@@ -577,6 +584,16 @@ namespace VIctoryLauncher
                 Fix = () => { var err = SmoothMotion.Set(true); smoothState = SmoothMotion.Status(); if (err != null) Log("Smooth Motion: " + err); BeginInvoke(new Action(() => { UpdateBanner(); UpdateSmooth(); })); return err == null; },
             });
             steps.Add(new Step {
+                Title = "AMD Fluid Motion Frames",
+                Why = L("The Radeon driver's frame generation (RX 6000 and newer): a made-up frame between two of the game's, about twice the FPS shown. AMD has it for every game at once, as AMD Software's Gaming > Graphics page does; turn it off there or here.",
+                        "A geracao de frames do driver Radeon (RX 6000 ou mais recente): um frame inventado entre dois do jogo, cerca do dobro dos FPS mostrados. A AMD liga-o para todos os jogos de uma vez, como a pagina Jogos > Graficos do AMD Software; desliga-se la ou aqui."),
+                FixText = L("Turn on", "Ligar"),
+                Check = () => { if (!hasRadeon) return -1; afmfState = AmdFluidMotion.Ask("status"); return afmfState == "on" ? 1 : afmfState == "off" ? 0 : afmfState == "unsupported" ? -1 : ThrowCheck(afmfState); },
+                Applies = () => hasRadeon,
+                Fix = () => { afmfState = AmdFluidMotion.Ask("on"); Log("AMD Fluid Motion Frames: " + afmfState); return afmfState == "on"; },
+                Auto = false,
+            });
+            steps.Add(new Step {
                 Title = "Resizable BAR",
                 Why = L("Lets the CPU write straight into all of the video memory (faster copies). It is switched on in the PC's BIOS/UEFI: the guide shows how.",
                         "Deixa o processador escrever diretamente em toda a VRAM (copias mais rapidas). Liga-se na BIOS/UEFI do PC: o guia mostra como."),
@@ -612,12 +629,25 @@ namespace VIctoryLauncher
             new Thread(() => {
                 foreach (var st in steps)
                 {
-                    int s;
-                    try { s = st.Check(); } catch (Exception) { s = -1; }
                     var me = st;
+                    int s = CheckStep(st);
                     Post(() => PaintStep(me, s));
                 }
             }) { IsBackground = true }.Start();
+        }
+
+        // A step's check: its state, or -3 when the check itself threw (no access, WMI, a file that could not be read).
+        // That used to be -1 and showed as "Not needed", so a PC whose check failed looked ready (28/11/2026).
+        int CheckStep(Step st)
+        {
+            try { st.CheckError = null; return st.Check(); }
+            catch (Exception e)
+            {
+                bool first = st.CheckError == null;
+                st.CheckError = e.Message;
+                if (first) Log(st.Title + ": " + L("could not be checked", "nao foi possivel verificar", "vérification impossible") + " (" + e.Message + ")");
+                return -3;
+            }
         }
 
         void PaintStep(Step st, int state)
@@ -629,8 +659,10 @@ namespace VIctoryLauncher
         void PaintStep(Step st, int state, bool failed)
         {
             st.State = state;
-            int kind = state == 1 ? 1 : state == 0 ? (failed ? 5 : 0) : 3;
-            string word = kind == 1 ? L("Done", "Feito", "Fait") : kind == 5 ? L("Not done", "Nao feito", "Pas fait") : kind == 0 ? L("To do", "Por fazer", "À faire") : L("Not needed", "Nao preciso", "Inutile");
+            int kind = state == 1 ? 1 : state == 0 ? (failed ? 5 : 0) : state == -3 ? 5 : 3;
+            string word = kind == 1 ? L("Done", "Feito", "Fait")
+                : state == -3 ? L("Could not check", "Nao verificado", "Non vérifié")
+                : kind == 5 ? L("Not done", "Nao feito", "Pas fait") : kind == 0 ? L("To do", "Por fazer", "À faire") : L("Not needed", "Nao preciso", "Inutile");
             st.Badge.Set(kind, word);
             st.Chip.Set(kind, word);
             // The step still to do gets the accent button; a finished one a quiet outline.
@@ -671,15 +703,14 @@ namespace VIctoryLauncher
                 {
                     i++;
                     var me = st;
-                    int now;
-                    try { now = st.Check(); } catch (Exception) { now = -1; }
+                    int now = CheckStep(st);
                     if (now == 1 && which.Length > 1) { Post(() => PaintStep(me, 1)); continue; }
                     if (ClosingNow()) break; // the window is closing: no further step starts
                     Progress(string.Format("{0} ({1}/{2})...", st.Title, i, which.Length), (float)(i - 1) / which.Length);
                     Post(() => MarkRunning(me));
                     bool ok;
                     try { ok = st.Fix(); } catch (Exception e) { ok = false; Log(st.Title + ": " + e.Message); }
-                    try { now = st.Check(); } catch (Exception) { now = -1; }
+                    now = CheckStep(st);
                     bool tried = ok;
                     Post(() => PaintStep(me, now, !tried));
                     Log((now == 1 ? "✓ " : ok ? "• " : "✗ ") + st.Title);
@@ -1071,6 +1102,44 @@ namespace VIctoryLauncher
         {
             try { return DumpFiles.Where(f => !File.Exists(Path.Combine(dir, f))).ToArray(); }
             catch (Exception) { return DumpFiles; }
+        }
+
+        // Every archive of the complete dump (1.0.2.1) by its name, and how many files its data folder holds. In
+        // 0.3.25's reports 71 players had exactly this and played; the four whose folder differed (12 archives and
+        // no data or pack folder, 21 archives, a data folder of 32 files) ended every one of their 31 games within
+        // seconds, in the title's component start. Only names: none of the game's bytes are here.
+        static readonly string[] DumpArchives = {
+            "anim.rpf", "appdata0.rpf", "audio.rpf", "common.rpf", "data.rpf", "levels.rpf", "movies.rpf", "navmeshes.rpf",
+            "packs.rpf", "script.rpf", "shaders.rpf", "textures.rpf",
+            @"pack\core_bvh4\core_bvh4.rpf", @"pack\core_licenses\core_licenses_data.rpf", @"pack\core_restofworld\core_restofworld.rpf",
+            @"pack\core_restofworld001\core_restofworld001.rpf", @"pack\shared_minigame000\shared_minigame000.rpf",
+            @"pack\shared_minigame000_bvh4\shared_minigame000_bvh4.rpf", @"pack\story000\story000.rpf", @"pack\story000\story000_script.rpf",
+            @"pack\story000_bvh4\story000_bvh4.rpf", @"pack\story000_restofworld\story000_restofworld.rpf",
+        };
+        const int DumpDataFiles = 46;
+
+        // What the complete dump has that this folder lacks (archives by name, a short data folder), or null.
+        static string IncompleteDump(string dir)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return null;
+                var absent = DumpArchives.Where(f => !File.Exists(Path.Combine(dir, f))).ToList();
+                var data = Path.Combine(dir, "data");
+                int dataFiles = Directory.Exists(data) ? Directory.EnumerateFiles(data, "*", SearchOption.AllDirectories).Take(DumpDataFiles).Count() : 0;
+                if (absent.Count == 0 && dataFiles >= DumpDataFiles) return null;
+                var parts = new List<string>();
+                if (absent.Count > 0)
+                    parts.Add(string.Format(L("{0} of the game's {1} archives are missing: {2}", "faltam {0} dos {1} arquivos do jogo: {2}", "il manque {0} des {1} archives du jeu : {2}"),
+                        absent.Count, DumpArchives.Length, string.Join(", ", absent.Take(6).ToArray()) + (absent.Count > 6 ? ", ..." : "")));
+                if (dataFiles < DumpDataFiles)
+                    parts.Add(string.Format(L("its data folder holds {0} of {1} files", "a pasta data tem {0} de {1} ficheiros", "son dossier data a {0} fichiers sur {1}"), dataFiles, DumpDataFiles));
+                return string.Format(L("This copy of the game is incomplete ({0}). Every game with a folder like this has closed within seconds: extract or download the whole game again.",
+                    "Esta copia do jogo esta incompleta ({0}). Todos os jogos com uma pasta assim fecharam em segundos: volta a extrair ou descarregar o jogo inteiro.",
+                    "Cette copie du jeu est incomplète ({0}). Chaque partie avec un dossier comme celui-ci s'est fermée en quelques secondes : extrais ou télécharge de nouveau tout le jeu."),
+                    string.Join("; ", parts.ToArray()));
+            }
+            catch (Exception) { return null; }
         }
 
         static string MissingDumpText(string dir)

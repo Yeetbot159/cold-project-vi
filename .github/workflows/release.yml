@@ -87,6 +87,9 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          # The announcements channel's webhook as this repository's Actions secret (gh secret set DISCORD_WEBHOOK):
+          # when set, the announcement goes straight to it, with no mentions; otherwise through the signer's.
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: |
           $tag = '${{ github.ref_name }}'; $repo = '${{ github.repository }}'
           $signer = 'https://vi-release-signer.edupodept.workers.dev'
@@ -117,8 +120,18 @@ jobs:
           gh release edit $tag -R $repo --draft=false --latest
           "Published $tag."
           # One announcement per version: from felicienradio's repository, the channel every launcher from 0.3.3 on
-          # follows. A release on edupode's repository only carries its launchers (0.3.2-edupode and older) over.
-          if ('${{ github.repository }}' -eq 'felicienradio/cold-project-vi' -and (Test-Path docs/ANNOUNCEMENT.md)) {
+          # follows, unless edupode's published this tag first (0.3.28: felicienradio's releases stopped at "Draft
+          # release" with HTTP 403 from 0.3.26 on, so edupode's repository publishes and announces too, once).
+          $announce = $false
+          if ('${{ github.repository }}' -eq 'edupode/cold-project-vi') { $announce = $true }
+          elseif ('${{ github.repository }}' -eq 'felicienradio/cold-project-vi') {
+            $other = gh release view $tag -R edupode/cold-project-vi --json isDraft -q '.isDraft' 2>$null
+            # (No such release is a failed command: not this step's failure.)
+            $global:LASTEXITCODE = 0
+            $announce = $other -ne 'false'
+            if (-not $announce) { "edupode/cold-project-vi announced $tag already." }
+          }
+          if ($announce -and (Test-Path docs/ANNOUNCEMENT.md)) {
             $version = $tag.TrimStart('v') -replace '-.*$', ''
             $text = [IO.File]::ReadAllText('docs/ANNOUNCEMENT.md').Replace('{tag}', $tag).Replace('{version}', $version).Trim()
             # Discord keeps the preview of a link it has seen: /releases/latest showed the version before (0.3.7's post
@@ -132,6 +145,19 @@ jobs:
               $footer = [IO.File]::ReadAllText('docs/ANNOUNCEMENT-FOOTER.md').Trim()
               if ($text.EndsWith('@everyone')) { $text = $text.Substring(0, $text.Length - 9).TrimEnd() + "`n`n" + $footer + "`n`n@everyone" } else { $text = $text + "`n`n" + $footer }
             }
+            $hook = "$env:DISCORD_WEBHOOK".Trim()
+            if ($hook -match '^https://(discord|discordapp)\.com/api/webhooks/') {
+              # Straight to the channel: the translations as links under the text, nobody pinged, at most 2000 characters.
+              foreach ($l in @(@{ file = 'docs/ANNOUNCEMENT.pt.md'; label = 'Português' }, @{ file = 'docs/ANNOUNCEMENT.fr.md'; label = 'Français' })) {
+                if (Test-Path $l.file) { $text += "`n$($l.label): https://github.com/$repo/blob/$tag/$($l.file)" }
+              }
+              $text = ($text -replace '(?m)^\s*@everyone\s*$', '').TrimEnd()
+              if ($text.Length -gt 2000) { "::warning::The announcement has $($text.Length) characters; cut to Discord's 2000."; $text = $text.Substring(0, 1997) + '...' }
+              $body = @{ content = $text; allowed_mentions = @{ parse = @() } } | ConvertTo-Json -Depth 3
+              try { Invoke-RestMethod -Method Post -Uri $hook -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) | Out-Null; "Announcement posted to the webhook." }
+              catch { "::warning::The announcement was not posted (the release is published): $($_.Exception.Message)" }
+              return
+            }
             $token = (Invoke-RestMethod -Headers @{ Authorization = "bearer $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN" } -Uri "$env:ACTIONS_ID_TOKEN_REQUEST_URL&audience=vi-release-signer").value
             # Translations as link buttons under the message: docs/ANNOUNCEMENT.<lang>.md of this tag, on GitHub.
             # Only once the signer that takes buttons is deployed (repository variable ANNOUNCE_BUTTONS = 1): an
@@ -144,9 +170,10 @@ jobs:
             }
             if ($buttons.Count -gt 0) {
               $body = [ordered]@{ text = $text; buttons = @($buttons) } | ConvertTo-Json -Depth 4
-              $r = Invoke-RestMethod -Method Post -Uri "$signer/v1/announce" -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body))
+              try { $r = Invoke-RestMethod -Method Post -Uri "$signer/v1/announce" -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) } catch { $r = $null; "::warning::The announcement was not posted (the release is published): $($_.ErrorDetails.Message)" }
             } else {
-              $r = Invoke-RestMethod -Method Post -Uri "$signer/v1/announce" -Headers @{ Authorization = "Bearer $token" } -ContentType 'text/plain; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($text))
+              try { $r = Invoke-RestMethod -Method Post -Uri "$signer/v1/announce" -Headers @{ Authorization = "Bearer $token" } -ContentType 'text/plain; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($text)) } catch { $r = $null; "::warning::The announcement was not posted (the release is published): $($_.ErrorDetails.Message)" }
             }
+            # (A webhook the channel no longer has answers 404: the signer's DISCORD_WEBHOOK must be set again.)
             "Announcement posted: $($r.posted) (buttons: $($buttons.Count))"
           }

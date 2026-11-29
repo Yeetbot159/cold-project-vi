@@ -1,16 +1,16 @@
-## Julia's Launcher 0.3.16 já saiu ☀️
+## Julia's Launcher 0.3.34 já saiu 🚀
 
-**Correções**
-☀️ O sol volta a ser **branco**, acabou o disco preto no céu. O resto da imagem fica como estava.
-🧰 **O Rust e o C++ Build Tools já não são pedidos** quando não há nada para compilar. Para jogar nunca são precisos.
-🧭 Quando **Jogar** está cinzento, o botão diz-te porquê, e o Preparar já não fica preso em "ocupado" depois de um passo falhar.
-📟 O painel F3 já não corta a última linha.
+**Fluido, mais FPS, texturas que carregam**
+🧊 **Muito menos engasgos:** 5-6 curtos por sessão em vez de 25-88, e acabaram os congelamentos de até 2 segundos.
+⚡ **Todos os presets atualizados.** Duas definições antigas travavam os presets fracos: os buffers do jogo fora da placa gráfica, e texturas carregadas só em parte. **O Ultra baixo passou de 7 para 28 FPS** no mesmo PC, com todas as texturas inteiras e menos VRAM e RAM.
 
 **Novo**
-🎞️ Escolhe a tua **geração de frames** na página Jogar: Automático, NVIDIA Smooth Motion (RTX 40/50), NVSmooth30 (RTX 30, experimental) ou VIctory 2X (qualquer placa, experimental). O painel F3 mostra qual corre.
-
-⏳ Os shaders são preparados mais uma vez depois deste update (o tradutor mudou por causa do sol).
+⌨️ **As teclas no ecrã:** F1 menu, F2 controlos, F3 números, **F4 solta o rato**, **F5 ajuda com os controlos**, **F6 FAQ e dicas** (acabou o cursor e a rodinha azul presos no meio), e que teclas tens ligadas: **luz do Caps Lock acesa = a conduzir**, por isso o W conduz o barco do início.
+🧵 **Mais núcleos do processador** para todos, conforme o teu PC: menos frames lentos. 🔴 **Radeon:** AMD Fluid Motion Frames é a geração de frames automática (liga-o na página Jogar).
+⚙️ **As definições do F1 ficam guardadas:** o DLSS, a geração de frames e o limite de FPS que mudares no F1 aplicam-se no próximo JOGAR.
+🎯 **Marca um problema enquanto jogas:** teclado numérico 1-9 (ou Alt + 1-9). Um **RECORDED** verde por baixo dos FPS diz que ficou no log do jogo, e os relatórios mostram-nos as piores zonas.
+📨 **As logs do jogo vêm agora ligadas:** quando o jogo fecha, um resumo e o fim da log (sem o nome de utilizador, nunca os teus ficheiros, saves nem IP), para vermos o que corre mal em PCs que não temos. Podes desligá-las em Hardware e ID.
 
 **Instalar**
-🔄 Na 0.3.x: nada a fazer, instala-se sozinha em 5 minutos com o jogo fechado.
-📥 Novo ou com um launcher antigo: descarrega o **VI-Setup-0.3.16.exe** em https://github.com/felicienradio/cold-project-vi/releases/latest e abre-o.
+🔄 Na 0.3.29 ou mais nova: nada a fazer, instala-se sozinha em 5 minutos com o jogo fechado. Na 0.3.28 ou mais antiga: descarrega-a uma vez (abaixo); a partir daí os updates voltam a chegar sozinhos.
+📥 Novo ou com um launcher antigo: descarrega o **VI-Setup-0.3.34.exe** em https://github.com/felicienradio/cold-project-vi/releases/latest e abre-o.

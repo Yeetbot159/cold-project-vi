@@ -21,6 +21,8 @@ namespace VIctoryLauncher
     {
         // ---------------------------------------------------------------- cards and engines
         bool hasNvidia, hasRadeon, rtx30;
+        // A GeForce RTX (20 to 50: DLSS runs), and one of the 20 or 30 series (DLSS Frame Generation only with MFG Unlocker).
+        bool anyRtx, olderRtx;
         // Every adapter DXGI reports, and whether the PC has only integrated graphics (Intel Iris Xe / UHD, an
         // AMD APU's Radeon Graphics): no memory of its own, far below what the game needs (Gpus.cs).
         List<GpuAdapter> adapters = new List<GpuAdapter>();
@@ -73,6 +75,9 @@ namespace VIctoryLauncher
                 if (!hasNvidia && !hasRadeon) gpuName = best.Name;
             }
             rtx30 = Regex.IsMatch(gpuName, @"RTX\s*30\d\d");
+            // (RTX Ada, Blackwell and RTX PRO workstation cards too, as VIctory-NVIDIA counts them.)
+            anyRtx = Regex.IsMatch(gpuName, @"RTX\s*[2-5]0\d\d|RTX\s*A\d{4}|RTX\s*PRO|\bAda\b|Blackwell", RegexOptions.IgnoreCase);
+            olderRtx = Regex.IsMatch(gpuName, @"RTX\s*(20|30)\d\d");
             if (!hasNvidia && hasRadeon) gpuName = radeonName.Replace("AMD ", "");
         }
 
@@ -181,6 +186,9 @@ namespace VIctoryLauncher
             set("VICTORY_OUTPUT", w + "x" + h);
             set("VICTORY_WINDOW_MAX", w + "x" + h);
             set("VICTORY_KBM_GTA", "1");
+            // F1's "SAVE AND RESTART NOW": the game ends with this code and the launcher starts it again (as for
+            // this repository's engine); without it the AMD engine told players to start the launcher themselves.
+            set("VICTORY_RESTART_EXIT", RestartExitCode.ToString());
             // AMD cards run 64-lane waves natively: the wave-wide form is the console's own.
             set("VICTORY_WAVE_WIDE", "1");
             if (fps60Box.Checked && !Selected.UltraLow) set("VICTORY_FRAME_INTERVAL_MS", "16.667");
@@ -197,15 +205,27 @@ namespace VIctoryLauncher
         string NvSmoothDll { get { return Path.Combine(AppDir, "tools", "nvsmooth30", "version.dll"); } }
 
         // Which frame generation this PC gets: NVIDIA Smooth Motion (RTX 40/50), NVSmooth30 (RTX 30,
-        // when the release brought it), else VIctory's own (VICTORY_FRAMEGEN, any card; this
+        // when the release brought it), else VIctory's own (VICTORY_VI_FRAMEGEN, any card; this
         // repository's engine only, the AMD engine does not have it yet).
         bool NvSmoothHere { get { return rtx30 && File.Exists(NvSmoothDll) && (FgChoice == "auto" || FgChoice == "nvsmooth30"); } }
-        bool OwnFrameGen { get { return !rtxFrameGen && !NvSmoothHere && !UseAmdEngine && (FgChoice == "auto" || FgChoice == "vi"); } }
+        bool OwnFrameGen { get { return !rtxFrameGen && !NvSmoothHere && !UseAmdEngine && !AfmfHere && (FgChoice == "auto" || FgChoice == "vi"); } }
+        // AMD Fluid Motion Frames (the Radeon driver's, AmdFluidMotion.cs): Automatic on a Radeon from 0.3.38, in place of
+        // VIctory 2X, which stays a choice. In the reports of 29/11/2026 6 of 13 Radeon games with VIctory 2X ended with the
+        // card removed (RX 6700 XT, 1-5 FPS while shaders were still made), 19 of 90 without it. Either engine.
+        bool AfmfHere { get { return hasRadeon && !hasNvidia && (FgChoice == "auto" || FgChoice == "afmf"); } }
+        // The NVIDIA fork's frame generation, in this repository's engine (`victory run` with the switches
+        // `victory play` sets: VendorFrameGen): DLSS Frame Generation on an RTX (RTX 20/30 through MFG Unlocker),
+        // AMD FSR 3 on any card of its own memory.
+        bool DlssFgHere { get { return FgChoice == "dlss" && anyRtx && !UseAmdEngine; } }
+        // FSR 3 only with DLSS upscaling (an RTX): without it the game's own FidelityFX check stopped the game
+        // (VIctory-NVIDIA #331, #459; their c1cbdc9 makes it ready only with DLSS on).
+        bool FsrFgHere { get { return FgChoice == "fsr" && anyRtx && !UseAmdEngine && !integratedOnly; } }
 
         // The frame generation the player picked (launcher.ini fg_engine): auto (the best this card has), smooth
         // (NVIDIA Smooth Motion, RTX 40/50), nvsmooth30 (RTX 30, experimental) or vi (VIctory's own, any card,
-        // experimental). A choice the card cannot have falls to none (the box only lists what it can).
-        string FgChoice { get { var v = ReadSetting("fg_engine"); return v == "smooth" || v == "nvsmooth30" || v == "vi" ? v : "auto"; } }
+        // experimental), dlss (DLSS Frame Generation, RTX) or fsr (AMD FSR 3), the last two the NVIDIA fork's. A choice the
+        // card cannot have falls to none (the box only lists what it can).
+        string FgChoice { get { var v = ReadSetting("fg_engine"); return v == "smooth" || v == "nvsmooth30" || v == "vi" || v == "dlss" || v == "fsr" || v == "afmf" ? v : "auto"; } }
 
         ComboBox fgBox;
         readonly List<string> fgKeys = new List<string>();
@@ -218,7 +238,13 @@ namespace VIctoryLauncher
             Action<string, string> add = (key, text) => { fgKeys.Add(key); fgBox.Items.Add(text); };
             add("auto", L("Automatic (the best this card has)", "Automatico (o melhor desta placa)", "Automatique (le meilleur de cette carte)"));
             if (canSmooth) add("smooth", L("NVIDIA Smooth Motion (RTX 40/50)", "NVIDIA Smooth Motion (RTX 40/50)", "NVIDIA Smooth Motion (RTX 40/50)"));
+            if (!UseAmdEngine && anyRtx)
+                add("dlss", olderRtx ? L("DLSS Frame Generation (RTX 20/30, with MFG Unlocker)", "DLSS Frame Generation (RTX 20/30, com o MFG Unlocker)", "DLSS Frame Generation (RTX 20/30, avec MFG Unlocker)")
+                                     : L("DLSS Frame Generation (RTX 40/50, experimental)", "DLSS Frame Generation (RTX 40/50, experimental)", "DLSS Frame Generation (RTX 40/50, expérimental)"));
+            if (!UseAmdEngine && !integratedOnly && anyRtx)
+                add("fsr", L("AMD FSR 3 (with DLSS upscaling, experimental)", "AMD FSR 3 (com o upscaling DLSS, experimental)", "AMD FSR 3 (avec l'upscaling DLSS, expérimental)"));
             if (rtx30 && File.Exists(NvSmoothDll)) add("nvsmooth30", L("NVSmooth30 (RTX 30, experimental)", "NVSmooth30 (RTX 30, experimental)", "NVSmooth30 (RTX 30, expérimental)"));
+            if (hasRadeon && !hasNvidia) add("afmf", L("AMD Fluid Motion Frames (Radeon RX 6000+, the driver's)", "AMD Fluid Motion Frames (Radeon RX 6000+, do driver)", "AMD Fluid Motion Frames (Radeon RX 6000+, du pilote)"));
             if (!UseAmdEngine && !integratedOnly) add("vi", L("VIctory 2X (any card, experimental)", "VIctory 2X (qualquer placa, experimental)", "VIctory 2X (toute carte, expérimental)"));
             var i = fgKeys.IndexOf(FgChoice);
             fgBox.SelectedIndex = i < 0 ? 0 : i;
@@ -229,10 +255,11 @@ namespace VIctoryLauncher
             if (fgBox == null || fgBox.SelectedIndex < 0 || fgBox.SelectedIndex >= fgKeys.Count) return;
             var key = fgKeys[fgBox.SelectedIndex];
             if (key == FgChoice) return;
+            if (!AcceptVendorFrameGen(key)) { var back = fgKeys.IndexOf(FgChoice); fgBox.SelectedIndex = back < 0 ? 0 : back; return; }
+            ManualChoice();
             WriteSetting("fg_engine", key);
             rtxFrameGen = canSmooth && (key == "auto" || key == "smooth");
-            if (smoothBox is OptionCard) ((OptionCard)smoothBox).Line = FrameGenLine();
-            smoothBox.Invalidate();
+            UpdateFgCard();
             UpdateBanner(); Refresh2();
             Log(L("Frame generation: ", "Geracao de frames: ", "Génération d'images : ") + fgBox.SelectedItem);
         }
@@ -248,12 +275,30 @@ namespace VIctoryLauncher
                 : string.Format(L("dedicated, {0:0.0} GB of its own", "dedicada, {0:0.0} GB proprios", "dédiée, {0:0.0} Go à elle"), own);
         }
 
-        bool FrameGenAvailable { get { return rtxFrameGen || NvSmoothHere || (OwnFrameGen && !integratedOnly); } }
+        // The frame generation card's title: tested (NVIDIA Smooth Motion on an RTX 40/50) or experimental (the rest).
+        string FgTitle()
+        {
+            return (rtxFrameGen ? "★ " : "◇ ") + L("Frame generation", "Geracao de frames", "Génération d'images");
+        }
+
+        void UpdateFgCard()
+        {
+            if (smoothBox == null) return;
+            smoothBox.Text = FgTitle();
+            if (smoothBox is OptionCard) ((OptionCard)smoothBox).Line = FrameGenLine();
+            smoothBox.Invalidate();
+        }
+
+        bool FrameGenAvailable { get { return rtxFrameGen || NvSmoothHere || DlssFgHere || FsrFgHere || AfmfHere || (OwnFrameGen && !integratedOnly); } }
 
         string FrameGenLine()
         {
             if (rtxFrameGen) return L("NVIDIA Smooth Motion (RTX 40/50, set up for you)", "NVIDIA Smooth Motion (RTX 40/50, configurado por ti)");
             if (NvSmoothHere) return L("NVSmooth30 for RTX 30 (experimental)", "NVSmooth30 para RTX 30 (experimental)");
+            if (DlssFgHere) return olderRtx ? L("DLSS Frame Generation through MFG Unlocker (RTX 20/30, experimental)", "DLSS Frame Generation pelo MFG Unlocker (RTX 20/30, experimental)", "DLSS Frame Generation par MFG Unlocker (RTX 20/30, expérimental)")
+                                            : L("DLSS Frame Generation 2X, with DLSS upscaling", "DLSS Frame Generation 2X, com o upscaling DLSS", "DLSS Frame Generation 2X, avec l'upscaling DLSS");
+            if (FsrFgHere) return L("AMD FSR 3 frame generation 2X", "Geracao de frames AMD FSR 3 2X", "Génération d'images AMD FSR 3 2X");
+            if (AfmfHere) return L("AMD Fluid Motion Frames: the Radeon driver's, about twice the FPS shown (on for every game while on)", "AMD Fluid Motion Frames: do driver Radeon, cerca do dobro dos FPS mostrados (ligado para todos os jogos enquanto ligado)", "AMD Fluid Motion Frames : celle du pilote Radeon, environ deux fois les FPS affichés (pour tous les jeux tant qu'activé)");
             if (OwnFrameGen) return L("VI frame generation: any card, a frame between each two (experimental)", "Geracao de frames VI: qualquer placa, um frame entre cada dois (experimental)");
             return L("Not in the AMD engine yet (pick the edupode engine on Hardware & ID to try it)", "Ainda nao no motor AMD (escolhe o motor edupode em Hardware e ID para experimentar)");
         }
@@ -262,6 +307,9 @@ namespace VIctoryLauncher
         {
             if (rtxFrameGen) return "Smooth Motion " + (smoothState == "on" ? L("On", "ligado") : L("ready", "pronto"));
             if (NvSmoothHere) return "NVSmooth30 " + (smoothBox.Checked ? L("On", "ligado") : L("off", "desligado"));
+            if (DlssFgHere) return "DLSS FG " + (smoothBox.Checked ? L("On", "ligada") : L("off", "desligada"));
+            if (FsrFgHere) return "FSR 3 " + (smoothBox.Checked ? L("On", "ligada") : L("off", "desligada"));
+            if (AfmfHere) return "AFMF " + (smoothBox.Checked ? L("On", "ligado") : L("off", "desligado"));
             if (OwnFrameGen) return L("VI frame gen ", "Geracao VI ") + (smoothBox.Checked ? L("On", "ligada") : L("off", "desligada"));
             return L("Frame gen n/a", "Geracao de frames n/d");
         }
@@ -272,6 +320,19 @@ namespace VIctoryLauncher
         {
             // Another frame generation picked: the driver's Smooth Motion goes off, or the frames would be doubled twice.
             if (canSmooth && !rtxFrameGen && smoothState == "on") ApplySmooth(false, false);
+            // AMD Fluid Motion Frames: on with the box; off again only if the launcher turned it on (it is every game's).
+            if (hasRadeon && !hasNvidia)
+            {
+                bool want = smoothBox.Checked && AfmfHere;
+                if (want || ReadSetting("afmf_by_launcher") == "1")
+                    // Beside the start (a child process that can take a second): the driver applies it to the game's frames.
+                    new Thread(() => {
+                        var now = AmdFluidMotion.Ask(want ? "on" : "off");
+                        if (want && now == "on") WriteSetting("afmf_by_launcher", "1");
+                        if (!want && now == "off") WriteSetting("afmf_by_launcher", "0");
+                        try { BeginInvoke(new Action(() => Log("AMD Fluid Motion Frames: " + now))); } catch (Exception) { }
+                    }) { IsBackground = true }.Start();
+            }
             if (rtxFrameGen)
             {
                 if (smoothBox.Checked && smoothState != "on") ApplySmooth(true, false);
@@ -282,7 +343,7 @@ namespace VIctoryLauncher
             var beside = Path.Combine(Path.GetDirectoryName(VictoryExe), "version.dll");
             try
             {
-                if (smoothBox.Checked)
+                if (smoothBox.Checked && NvSmoothHere)
                 {
                     File.Copy(NvSmoothDll, beside, true);
                     if (smoothState != "on") ApplySmooth(true, false);
@@ -302,6 +363,146 @@ namespace VIctoryLauncher
                 if (File.Exists(beside)) File.Delete(beside);
             }
             catch (Exception) { }
+        }
+
+        // ---------------------------------------------------------------- DLSS Frame Generation and FSR 3 (the NVIDIA fork's)
+        // Where victory.exe's get-dlss, get-fsr and get-mfg put NVIDIA's, AMD's and MFG Unlocker's files
+        // (apps\victory\src\play.rs: %LOCALAPPDATA%\victory, or the folder VICTORY_HOME names).
+        static string VictoryHome
+        {
+            get
+            {
+                var named = Environment.GetEnvironmentVariable("VICTORY_HOME");
+                return !string.IsNullOrEmpty(named) ? named : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "victory");
+            }
+        }
+        static string StreamlineDir { get { return Path.Combine(VictoryHome, "nvidia-sdk", "Streamline", "bin", "x64"); } }
+        static string FidelityFxDir { get { return Path.Combine(VictoryHome, "amd-fidelityfx"); } }
+        static string MfgDll { get { return Path.Combine(VictoryHome, "mfg-unlocker", "MFGUnlocker.dll"); } }
+        static bool HasStreamline { get { return File.Exists(Path.Combine(StreamlineDir, "sl.interposer.dll")); } }
+        static bool HasFsr
+        {
+            get { return File.Exists(Path.Combine(FidelityFxDir, "amd_fidelityfx_loader_dx12.dll")) && File.Exists(Path.Combine(FidelityFxDir, "amd_fidelityfx_framegeneration_dx12.dll")); }
+        }
+
+        // DLSS upscales for both: DLSS Frame Generation reads its inputs, and FSR 3 needs it (FsrFgHere).
+        bool VendorUpscaling { get { return anyRtx && (DlssFgHere || FsrFgHere); } }
+        bool FsrBlocked { get { return false; } }
+
+        // Asked once when DLSS Frame Generation or FSR 3 is picked: what is downloaded, from where, and (RTX 20/30)
+        // MFG Unlocker, someone else's mod. false: the player said no, the choice goes back.
+        bool AcceptVendorFrameGen(string key)
+        {
+            if (key != "dlss" && key != "fsr") return true;
+            bool mfg = key == "dlss" && olderRtx;
+            var seen = "fg_ok_" + key + (mfg ? "_mfg" : "");
+            if (ReadSetting(seen) == "1") { smoothBox.Checked = true; return true; }
+            var lines = new List<string>();
+            if (key == "dlss")
+            {
+                lines.Add(L("DLSS Frame Generation (from the VIctory-NVIDIA fork): the card makes frames between the game's, from its depth and motion. DLSS also does the upscaling.",
+                            "DLSS Frame Generation (do fork VIctory-NVIDIA): a placa cria frames entre os do jogo, a partir da profundidade e do movimento. O DLSS tambem faz o upscaling.",
+                            "DLSS Frame Generation (du fork VIctory-NVIDIA) : la carte crée des images entre celles du jeu, à partir de la profondeur et du mouvement. DLSS fait aussi l'upscaling."));
+                if (mfg)
+                {
+                    lines.Add("");
+                    lines.Add(L("This card (" + gpuName + ") is an RTX 20/30: NVIDIA's frame generation runs only on RTX 40 and later. MFG Unlocker, someone else's mod (github.com/dashdogy/MFG-Unlocker, MIT licence, about 5 MB), unlocks it. NVIDIA does not support that, and it was not tested with this game.",
+                                "Esta placa (" + gpuName + ") e uma RTX 20/30: a geracao de frames da NVIDIA so corre nas RTX 40 e mais recentes. O MFG Unlocker, um mod de outra pessoa (github.com/dashdogy/MFG-Unlocker, licenca MIT, cerca de 5 MB), desbloqueia-a. A NVIDIA nao suporta isto, e nao foi testado com este jogo.",
+                                "Cette carte (" + gpuName + ") est une RTX 20/30 : la génération d'images de NVIDIA ne tourne que sur les RTX 40 et plus récentes. MFG Unlocker, le mod de quelqu'un d'autre (github.com/dashdogy/MFG-Unlocker, licence MIT, environ 5 Mo), la débloque. NVIDIA ne le prend pas en charge, et il n'a pas été testé avec ce jeu."));
+                }
+            }
+            else
+            {
+                lines.Add(L("AMD FSR 3 frame generation (from the VIctory-NVIDIA fork): a frame made between each two of the game's (2X).",
+                            "Geracao de frames AMD FSR 3 (do fork VIctory-NVIDIA): um frame criado entre cada dois do jogo (2X).",
+                            "Génération d'images AMD FSR 3 (du fork VIctory-NVIDIA) : une image créée entre chaque deux du jeu (2X)."));
+                lines.Add(L("DLSS does the upscaling FSR 3 reads (an RTX is needed: without DLSS the game stops).", "O DLSS faz o upscaling que o FSR 3 le (e preciso uma RTX: sem DLSS o jogo para).", "DLSS fait l'upscaling que FSR 3 lit (une RTX est nécessaire : sans DLSS le jeu s'arrête)."));
+            }
+            lines.Add("");
+            lines.Add(L("At PLAY, what is missing is downloaded once into " + VictoryHome + ":", "No JOGAR, o que faltar e descarregado uma vez para " + VictoryHome + ":", "Au JOUER, ce qui manque est téléchargé une fois dans " + VictoryHome + " :"));
+            if (anyRtx) lines.Add(L("   •  NVIDIA's DLSS files, NVIDIA's own licence, github.com/NVIDIA-RTX/Streamline (about 70 MB)", "   •  os ficheiros DLSS da NVIDIA, licenca da NVIDIA, github.com/NVIDIA-RTX/Streamline (cerca de 70 MB)", "   •  les fichiers DLSS de NVIDIA, licence de NVIDIA, github.com/NVIDIA-RTX/Streamline (environ 70 Mo)"));
+            if (key == "fsr") lines.Add(L("   •  AMD's FSR 3 files, AMD's own licence, github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK (about 30 MB)", "   •  os ficheiros FSR 3 da AMD, licenca da AMD, github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK (cerca de 30 MB)", "   •  les fichiers FSR 3 d'AMD, licence d'AMD, github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK (environ 30 Mo)"));
+            if (mfg) lines.Add(L("   •  MFG Unlocker, from its author's GitHub release", "   •  o MFG Unlocker, da release do autor no GitHub", "   •  MFG Unlocker, depuis la release GitHub de son auteur"));
+            lines.Add("");
+            lines.Add(L("Experimental here. It replaces the preset's own upscaler (its world resolution becomes the DLSS mode nearest to it). DLSS and frame generation changed in the game's F1 menu are kept: they apply at the next PLAY.",
+                        "Experimental aqui. Substitui o upscaler do preset (a resolucao do mundo passa ao modo DLSS mais proximo). O DLSS e a geracao de frames mudados no menu F1 do jogo ficam guardados: aplicam-se no proximo JOGAR.",
+                        "Expérimental ici. Remplace l'upscaler du preset (sa résolution du monde devient le mode DLSS le plus proche). Le DLSS et la génération d'images changés dans le menu F1 du jeu sont gardés : ils s'appliquent au prochain JOUER."));
+            var answer = Notice(key == "dlss" ? "DLSS Frame Generation" : "AMD FSR 3", string.Join("\r\n", lines.ToArray()),
+                mfg ? L("Use it, with MFG Unlocker", "Usar, com o MFG Unlocker", "L'utiliser, avec MFG Unlocker") : L("Use it", "Usar", "L'utiliser"),
+                L("Cancel", "Cancelar", "Annuler"));
+            if (answer != 1) return false;
+            WriteSetting(seen, "1");
+            smoothBox.Checked = true;
+            return true;
+        }
+
+        // The DLSS mode whose scene size is nearest the preset's scale, never DLAA. With DLAA the game's own
+        // FidelityFX context is asked for the output's size as its scene size, which its tables refuse: the
+        // game stops at +0x2219650 in the first seconds. In 0.3.25's reports every one of 51 such stops (12
+        // players, Sharp, Classic cgbj and Custom presets) had VICTORY_DLSS_MODE=dlaa, and 4 % of the sessions
+        // that ran on did. A full-scale preset gets quality instead.
+        static string DlssModeFor(string scale, bool dlss)
+        {
+            double s = 1.0;
+            if (scale != null) double.TryParse(scale, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out s);
+            if (s <= 0) s = 1.0;
+            if (!dlss) return "quality";
+            return s >= 0.62 ? "quality" : s >= 0.55 ? "balanced" : s >= 0.45 ? "performance" : "ultraperformance";
+        }
+
+        // What `victory play` sets for DLSS Frame Generation or FSR 3 (play.rs, settings), for the launcher's
+        // `victory run`. Only with the files in place (FetchFrameGenFiles, at PLAY): without them, nothing.
+        void VendorFrameGen(Dictionary<string, string> e)
+        {
+            if (!smoothBox.Checked || (!DlssFgHere && !FsrFgHere) || FsrBlocked) return;
+            bool dlss = VendorUpscaling;
+            if (dlss && !HasStreamline) return;
+            if (FsrFgHere && !HasFsr) return;
+            string scale;
+            e.TryGetValue("VICTORY_RENDER_SCALE", out scale);
+            var mode = DlssModeFor(scale, dlss);
+            // The game's FidelityFX path, which DLSS and FSR 3 read, in place of its own upscaler; the scene's
+            // size is the DLSS mode's.
+            e.Remove("VICTORY_RENDER_SCALE");
+            e.Remove("VICTORY_OWN_UPSCALER");
+            e["VICTORY_DLSS_MODE"] = mode;
+            if (dlss) { e["VICTORY_DLSS"] = "1"; e["VICTORY_STREAMLINE_DIR"] = StreamlineDir; }
+            if (DlssFgHere) e["VICTORY_FRAMEGEN"] = "1";
+            else { e["VICTORY_FSR_FRAMEGEN"] = "1"; e["VICTORY_FIDELITYFX_DIR"] = FidelityFxDir; }
+            e["VICTORY_FRAMEGEN_X"] = "2";
+            // Frame generation takes 1.5 to 2 GB of the card's memory, which the layer otherwise fills with textures.
+            e["VICTORY_TEXTURE_ROOM_PERCENT"] = "80";
+            if (DlssFgHere && olderRtx && File.Exists(MfgDll)) { e["VICTORY_MFG_UNLOCKER"] = "1"; e["VICTORY_MFG_UNLOCKER_DLL"] = MfgDll; }
+            // For the F1 menu: what it shows as the current choices.
+            e["VICTORY_MENU_CONSOLE"] = "series-s";
+            e["VICTORY_MENU_DLSS"] = dlss ? mode : "off";
+            e["VICTORY_MENU_FRAMEGEN"] = "2";
+            e["VICTORY_MENU_FG_TYPE"] = DlssFgHere ? "dlss" : "fsr";
+        }
+
+        // At PLAY (a worker thread), before the game: what DLSS Frame Generation or FSR 3 needs and is missing,
+        // fetched by victory.exe (get-dlss, get-fsr, get-mfg). One that does not arrive leaves the game without it.
+        void FetchFrameGenFiles(string log, bool on)
+        {
+            if (!on || (!DlssFgHere && !FsrFgHere)) return;
+            if (FsrBlocked)
+            {
+                Log(L("FSR 3 needs the 1080p screen size without an RTX: this game runs without frame generation.", "O FSR 3 precisa do ecra a 1080p sem uma RTX: este jogo corre sem geracao de frames.", "FSR 3 a besoin de l'écran en 1080p sans RTX : ce jeu tourne sans génération d'images."));
+                return;
+            }
+            Func<string, string, Func<bool>, bool> get = (command, what, have) => {
+                if (have()) return true;
+                if (ClosingNow()) return false;
+                Log(L("Downloading ", "A descarregar ", "Téléchargement de ") + what + "...");
+                try { var p = Start(command, log); p.WaitForExit(); } catch (Exception ex) { Log(what + ": " + ex.Message); }
+                var ok = have();
+                Log(ok ? what + L(": ready.", ": pronto.", " : prêt.")
+                       : what + L(" did not arrive (see the session log): the game runs without it.", " nao chegou (ve o log da sessao): o jogo corre sem isso.", " n'est pas arrivé (voir le log de la session) : le jeu tourne sans."));
+                return ok;
+            };
+            if (VendorUpscaling && !get("get-dlss", L("NVIDIA's DLSS files", "os ficheiros DLSS da NVIDIA", "les fichiers DLSS de NVIDIA"), () => HasStreamline)) return;
+            if (FsrFgHere) get("get-fsr", L("AMD's FSR 3 files", "os ficheiros FSR 3 da AMD", "les fichiers FSR 3 d'AMD"), () => HasFsr);
+            if (DlssFgHere && olderRtx) get("get-mfg", "MFG Unlocker", () => File.Exists(MfgDll));
         }
 
         // ---------------------------------------------------------------- hardware, ID and the report
@@ -424,8 +625,83 @@ namespace VIctoryLauncher
             return sb.Append('"').ToString();
         }
 
-        // Exactly what the report holds: hardware and the ID, nothing else.
+        // The presets by their English names, the same whatever the launcher's language (for the averages).
+        static readonly string[] ModeKeys = { "Recommended", "Fastest", "Modest PC", "Sharp", "Classic cgbj", "Ultra Low", "Custom" };
+
+        // The preset by its English key, whatever the launcher's language: reports and summaries group by it
+        // (scripts/report-stats.py).
+        string PresetKey { get { return modeIndex >= 0 && modeIndex < ModeKeys.Length ? ModeKeys[modeIndex] : Selected.Name; } }
+
+        // A game's FPS from its log: the engine's "victory_gpu::host: N fps, ..." lines every 5 seconds, the first
+        // 90 seconds left out (loading). Kept for the next hardware report only after 3 minutes or more of play:
+        // the median and the slowest 5 %, the preset, the engine and this launcher's version.
+        void KeepFps(string log, DateTime started, DateTime ended)
+        {
+            try
+            {
+                if ((ended - started).TotalMinutes < 3 || log == null || !File.Exists(log)) return;
+                var fps = new List<double>();
+                var ansi = new Regex("\x1b\\[[0-9;]*m");
+                var line = new Regex(@"victory_gpu::host:\s+([0-9]+(?:\.[0-9]+)?) fps,");
+                var stamp = new Regex(@"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)");
+                DateTime first = DateTime.MinValue;
+                using (var f = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                using (var r = new StreamReader(f))
+                {
+                    string raw;
+                    while ((raw = r.ReadLine()) != null)
+                    {
+                        if (raw.IndexOf(" fps,", StringComparison.Ordinal) < 0) continue;
+                        var l = ansi.Replace(raw, "");
+                        var m = line.Match(l);
+                        if (!m.Success) continue;
+                        var t = stamp.Match(l);
+                        DateTime at;
+                        if (t.Success && DateTime.TryParse(t.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out at))
+                        {
+                            if (first == DateTime.MinValue) first = at;
+                            if ((at - first).TotalSeconds < 90) continue;
+                        }
+                        double v;
+                        if (double.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v) && v > 0 && v < 1000) fps.Add(v);
+                    }
+                }
+                if (fps.Count < 12) return; // under a minute of measured play
+                fps.Sort();
+                double median = fps[fps.Count / 2], low = fps[(int)(fps.Count * 0.05)];
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                WriteSetting("fps_median", median.ToString("0.0", inv));
+                WriteSetting("fps_low", low.ToString("0.0", inv));
+                WriteSetting("fps_minutes", Math.Round((ended - started).TotalMinutes).ToString(inv));
+                WriteSetting("fps_preset", modeIndex >= 0 && modeIndex < ModeKeys.Length ? ModeKeys[modeIndex] : "Recommended");
+                WriteSetting("fps_engine", UseAmdEngine ? "amd" : (ReadSetting("engine") ?? "edupode"));
+                WriteSetting("fps_version", Updater.Version);
+                // Sent with the next hardware report, even on a day one was already sent.
+                WriteSetting("share_sent", "");
+                Log(string.Format(inv, L("This game: {0:0.0} FPS median, {1:0.0} in the slowest 5 %.", "Este jogo: {0:0.0} FPS de mediana, {1:0.0} nos 5 % mais lentos.", "Cette partie : {0:0.0} FPS médians, {1:0.0} dans les 5 % les plus lents."), median, low));
+            }
+            catch (Exception) { }
+        }
+
+        // The FPS part of the report: the last game kept by KeepFps, or nothing.
+        string FpsJson()
+        {
+            var median = ReadSetting("fps_median");
+            if (string.IsNullOrEmpty(median)) return "";
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            Func<string, string> num = k => { double v; return double.TryParse(ReadSetting(k), System.Globalization.NumberStyles.Float, inv, out v) && v >= 0 && v <= 1000 ? v.ToString("0.0", inv) : "0"; };
+            Func<string, string> str = k => { var v = ReadSetting(k) ?? ""; return Json(v.Length > 40 ? v.Substring(0, 40) : v); };
+            return ",\n  \"fps_median\": " + num("fps_median") + ",\n  \"fps_low\": " + num("fps_low") + ",\n  \"fps_minutes\": " + num("fps_minutes")
+                + ",\n  \"fps_preset\": " + str("fps_preset") + ",\n  \"fps_engine\": " + str("fps_engine") + ",\n  \"fps_version\": " + str("fps_version");
+        }
+
+        // Exactly what the report holds: hardware and the ID, nothing else (and the last game's FPS, FpsJson).
         static string HardwareJson(HardwareInfo h)
+        {
+            return HardwareJson(h, "");
+        }
+
+        static string HardwareJson(HardwareInfo h, string fps)
         {
             return "{\n"
                 + "  \"schema\": 1,\n"
@@ -444,7 +720,7 @@ namespace VIctoryLauncher
                 + "  \"board\": " + Json(h.Board) + ",\n"
                 + "  \"os\": " + Json(h.Os) + ",\n"
                 + "  \"disk\": " + Json(h.Disk) + ",\n"
-                + "  \"laptop\": " + (h.Laptop ? "true" : "false") + "\n"
+                + "  \"laptop\": " + (h.Laptop ? "true" : "false") + fps + "\n"
                 + "}";
         }
 
@@ -487,7 +763,7 @@ namespace VIctoryLauncher
                     req.UserAgent = "Julias-Launcher";
                     req.Timeout = 15000;
                     req.Headers["X-VI-Secret"] = secret;
-                    var body = Encoding.UTF8.GetBytes(HardwareJson(h));
+                    var body = Encoding.UTF8.GetBytes(HardwareJson(h, FpsJson()));
                     req.ContentLength = body.Length;
                     using (var s = req.GetRequestStream()) s.Write(body, 0, body.Length);
                     using (var r = (HttpWebResponse)req.GetResponse())
@@ -756,7 +1032,7 @@ namespace VIctoryLauncher
 
             page.Controls.Add(new Heading(L("Engine", "Motor")) { Location = new Point(X, y), Width = W });
             y += 32;
-            engineBox = new ComboBox { Location = new Point(X, y), Width = 420, DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, BackColor = Theme.Card, ForeColor = Theme.Text };
+            engineBox = new Dropdown { Location = new Point(X, y), Width = 420, DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, BackColor = Theme.Card, ForeColor = Theme.Text };
             engineBox.Items.AddRange(new object[] {
                 L("★ edupode (recommended, every card: least video memory, most stable)", "★ edupode (recomendado, todas as placas: menos VRAM, mais estavel)"),
                 L("AMD alternative · VIctory-Belobug-AMD by Belobug", "Alternativa AMD · VIctory-Belobug-AMD do Belobug"),
@@ -841,7 +1117,7 @@ namespace VIctoryLauncher
                         });
                         GrowTo(hwText, hwText.Fit());
                         hwText.Invalidate();
-                        hwJson.Text = HardwareJson(h).Replace("\n", "\r\n");
+                        hwJson.Text = HardwareJson(h, FpsJson()).Replace("\n", "\r\n");
                         shareStatus.Text = HardwareEndpoint.Length == 0
                             ? L("The database is not online yet: nothing is sent, even with sharing on.", "A base de dados ainda nao esta online: nada e enviado, mesmo com a partilha ligada.")
                             : !shareBox.Checked ? L("Off: nothing is sent.", "Desligado: nada e enviado.")

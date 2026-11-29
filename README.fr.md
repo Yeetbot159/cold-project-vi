@@ -24,7 +24,7 @@
 > **Ceci est un remake par [@edupode](https://github.com/edupode)** de l'idée de Cold Project VI, appelé en interne
 > **« luz »** (*lumière* en portugais, d'après le travail sur l'éclairage par lequel il a commencé). Il réunit
 > [VIctory](https://github.com/Marvisak/VIctory), la build cgbj (cputroll/cgbj-reupload), le travail de Leonidas et
-> d'AnyXboxSeries, le fork VIctory-NVIDIA (trustno1-coder), les corrections de rendu de fxceless et des adaptations
+> d'AnyXboxSeries, le fork VIctory-NVIDIA (trustno1-coder) et, à travers lui, foxhound (readmet3xt-lab), cool_fox (codec-d) et le VIctory de DexNom, les corrections de rendu de fxceless et des adaptations
 > d'un fork AMD (avatarmanz/VIctory-7900XTX), réglés et étendus pour un portable NVIDIA. Ce n'est pas le Cold Project
 > VI d'origine (felicienradio/cold-project-vi), dont la page a inspiré celle-ci.
 
@@ -35,6 +35,43 @@
 GTA VI à partir de **votre propre dump Xbox Series**, sous Windows, grâce à [VIctory](https://github.com/Marvisak/VIctory)
 (cette branche : la build cgbj avec l'éclairage de VIctory-NVIDIA et beaucoup de changements à nous). **Aucun fichier
 du jeu n'est inclus.**
+
+### Nouveautés de cette branche (28/11/2026)
+
+- **Le fork VIctory-NVIDIA fusionné** ([trustno1-coder/VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA) et ses
+  contributeurs ; leurs commits gardent leurs auteurs) : DLSS Frame Generation et génération d'images AMD FSR 3 via NVIDIA
+  Streamline, la limite de 30 fps du jeu levée (la case 60 FPS), l'eau sans les blocs sombres, manettes PS4 et PS5, le runtime de Windows 10.
+- **Génération d'images sur la page Jouer :** Automatique, NVIDIA Smooth Motion, DLSS Frame Generation (RTX 40/50 ; RTX 20/30 avec
+  [MFG Unlocker](https://github.com/dashdogy/MFG-Unlocker), un mod tiers sous licence MIT, téléchargé seulement si tu le choisis),
+  FSR 3 (cartes RTX, il lui faut l'upscaling DLSS) ou VIctory 2X. Les fichiers de NVIDIA et d'AMD viennent de leur GitHub à JOUER.
+- **F1 en jeu :** menu de réglages redessiné (sections, ce que fait chaque réglage) ; tes changements s'appliquent au JOUER suivant.
+  Le DLSS et le multiplicateur de génération d'images se changent maintenant dans F1 même quand le launcher a lancé le jeu
+  (seuls le moteur de génération d'images et la limite d'images restent au launcher). **F3 :** le panneau de statistiques, dans tous les builds.
+- **Cartes de 8 Go (0.3.18) :** plus de nouvelles textures quand la carte dépasse son budget de mémoire ; le surplus
+  remplissait la mémoire du PC et faisait planter les PC à 8 Go / 16 Go de RAM au bout de quelques minutes.
+- **Lanceur (0.3.19) :** les mises à jour remplacent tous les fichiers d'un coup et reviennent en arrière en cas d'échec ;
+  l'installation affiche « Non vérifié » au lieu de « Inutile » quand une vérification échoue ; le journal de chaque partie liste les réglages utilisés et ceux changés par F1.
+- **Fichiers du jeu manquants (0.3.20) :** le lanceur nomme la DLL du jeu manquante (ex. amd_fidelityfx_loader_xbox.dll)
+  avant JOUER au lieu d'un simple « code 1 », et un tel lancement ne fait plus passer les cartes AMD sur un autre moteur.
+- **Lanceur (0.3.21) :** réglages automatiques pour chaque PC à chaque ouverture (préréglage, options testées, la
+  génération d'images testée sur cette carte) ; options non testées marquées EXPÉRIMENTAL ; PC des joueurs affiche les FPS médians par carte.
+- **Lanceur (0.3.22) :** un réchauffage du premier lancement qui a planté n'est plus redemandé (il se répétait à chaque
+  lancement), et les réglages automatiques gardent le préréglage de chaque PC au lieu de le rechoisir à chaque ouverture.
+- **Moteur (0.3.23) :** l'arrêt du jeu en +0x1dac734 (un composant de la préparation FidelityFX qui n'a pas démarré)
+  est traité comme continuer sans lui : le jeu ne se ferme plus au bout d'une seconde sur certains PC ; les autres n'y arrivent jamais.
+- **0.3.24 :** un lanceur hors d'un dossier source utilise toujours le victory.exe des mises à jour ; les arrêts du jeu
+  après un composant qui n'a pas démarré sont passés en trois endroits ; journaux et rapports nomment le victory.exe lancé.
+- **0.3.25 :** le lanceur remet le victory.exe apporté par sa propre mise à jour quand un autre est en place ; les
+  rapports listent le dossier du jeu (noms et tailles) et le résumé de chaque partie a une ligne à son sujet.
+- **0.3.26 :** le DLAA tourne en DLSS qualité (à la taille de l'écran le jeu manquait de mémoire de render targets et
+  se fermait au bout d'une seconde) ; un avertissement pour un dossier du jeu incomplet ; un choix de langue avec l'espagnol.
+- **0.3.27 :** ombres et détails lointains du jeu allégés en Ultra bas et PC modeste (VIctory-Hydra), et sur tout
+  préréglage avec « Détails du jeu plus légers » ; Recommandé devient « Beefy PC mode » ; Deutsch, Italiano, Русский.
+- **Moins de gaspillage :** les buffers d'envoi d'une liste sont réutilisés au lieu d'un nouveau buffer par copie (environ 700 par seconde avant).
+- **Lanceur :** thèmes (Plum, Midnight, Vice, Graphite, Daylight) et une page Jouer plus nette ; le premier démarrage d'un
+  nouveau `victory.exe` chauffe puis redémarre une fois, tout seul.
+- Les FPS ci-dessous datent d'avant cette fusion. Si Windows Defender supprime un lanceur fraîchement compilé (détection `!ml`),
+  Sécurité Windows, Historique de protection, **Autoriser sur l'appareil** le rend.
 
 ### Le moteur edupode
 
@@ -50,6 +87,53 @@ Le moteur avec lequel toutes les cartes jouent par défaut. Mesuré sur le porta
 | Foules et combats | 10-15 FPS | **14-17 FPS** |
 | Cinématiques / menus | ~26 / 30-33 FPS | **35-38 / 60 FPS** |
 | Longues sessions | | **missions sans plantage** |
+
+## La suite
+
+Le plan, en portugais : [docs/PLANO.md](docs/PLANO.md). Une image du monde prend ici 104-120 ms, dont 68-77 à
+préparer sur le processeur et 0 à attendre la carte : les prochaines versions s'attaquent à cela, avec des changements
+mesurés dans d'autres forks et des pull requests du VIctory d'origine, un à la fois, chacun désactivé jusqu'à ce que
+les rapports des joueurs le confirment (`scripts/report-stats.py`). Le premier a été mesuré : `VICTORY_BURY_ASIDE=1`, qui confie à un thread à lui la
+libération des objets que le relais libérait pendant l'atterrissage (B1 du plan). Une première mesure disait qu'il empirait
+les choses, mais elle comptait les 2-3 minutes de chargement, qui varient d'une partie à l'autre : il reste désactivé jusqu'à une nouvelle mesure.
+
+**0.3.28 : tous les préréglages mis à jour.** Les rapports des joueurs montraient la carte graphique en attente
+20-210 ms par image sur les préréglages légers, contre 0-3 en Beefy PC mode avec des cartes de même mémoire. Deux
+vieux réglages en étaient la cause, mesurés un par un sur un portable RTX 5070 Ti : les tampons du jeu gardés hors de
+la carte (les shaders les lisaient par le bus) et les niveaux de texture à la demande (des milliers de textures à
+moitié chargées pendant des minutes). Ultra bas passe de 7,3 à 28,7 FPS, ses images les plus lentes de 6,9 à 24,2,
+avec toutes les textures entières et 1,8 Go de VRAM en moins. **0.3.30 : beaucoup moins de saccades.** La mémoire de la console est mappée par sections de 2 Mo
+(`VICTORY_SECTION_MB=2`, RyanCase94, fxceless #1274, via sagouindupm/Mandy) : en conduisant en Beefy PC mode, 5-6
+saccades de plus de 150 ms par partie au lieu de 25-88, aucune jusqu'à 2,4 s, les mêmes FPS. Aussi dans le moteur,
+désactivés jusqu'à mesure, de Mandy : `VICTORY_GPU_RO_SKIP=1` (mikael-jarvinen,
+VIctory-NVIDIA #1014) et `VICTORY_DEPTH_PLANE_NOW=1` (invismann, VIctory-NVIDIA #1018).
+
+**Un problème en jouant ? Marque-le** (un bip, et un RECORDED vert sous les FPS) : pavé numérique 1-9 (ou Alt + 1-9) met le moment dans le log du jeu : 1 quelque
+chose de mal dessiné, 2 textures, 3 FPS bas près des gens, 4 saccades, 5 FPS bas en conduisant ou en volant, 6 son,
+7 commandes, 8 bloqué ou mission qui échoue, 9 autre chose. Le moteur note aussi tout seul les saccades et les chutes de
+FPS, et les rapports comptent tout par type (la page Commandes du lanceur liste les touches).
+
+**0.3.31-0.3.34 : les touches à l'écran.** Sous les FPS, en haut à gauche : F1 menu, F2 commandes, F3 chiffres,
+F4 souris libre, F5 conseils, et quelles touches tu as (à pied, ou en conduite : le jeu s'ouvre dans un bateau avec
+le clavier à pied, appuie sur Verr. Maj ou F pour que Z/W conduise). En haut à droite, ce que marque chaque touche
+(la dernière en vert) ; F2 y liste toutes les commandes, F5 des conseils quand quelque chose ne marche pas. Le panneau
+F3 liste aussi les marques. F4 libère la souris et la reprend, et la roue bleue d'attente bloquée au milieu de l'écran
+a disparu (la fenêtre demande maintenant un curseur à Windows). SAVE AND RESTART NOW du F1 relance le jeu tout seul,
+aussi avec le moteur AMD. Le lanceur cherche les mises à jour dans les deux dépôts et prévient quand un PC de 16 Go a
+fermé le jeu faute de mémoire (RAM plus mémoire virtuelle).
+
+**0.3.35-0.3.36 :** voyant Verr. Maj allumé = conduite (un jeu ouvert avec lui allumé conduit le bateau avec Z/W tout de
+suite). Le DLSS, la génération d'images et la limite de FPS du F1 sont gardés et s'appliquent au prochain JOUER (le lanceur
+les laissait de côté). Les logs du jeu sont activés par défaut (voir le tableau plus bas).
+
+**0.3.37 :** plus de cœurs du processeur pour tous, selon le PC (3/4 des cœurs logiques, au moins 4 laissés au jeu, de 2
+à 24 ; c'était la moitié, 12 au plus, et seulement avec More CPU cores) : sur un Ultra 9 275HX en conduisant, 24,2 FPS au
+lieu de 23,4 et le dixième le plus lent 23,6 au lieu de 19,3. Radeon RX 6000 et plus récentes : AMD Fluid Motion Frames
+depuis la page Setup (ADLX d'AMD, expérimental, pas encore essayé sur une Radeon).
+
+**0.3.38 :** F5 est l'aide des commandes, F6 les questions et conseils (FAQ). Sur Radeon, AMD Fluid Motion Frames est la
+génération d'images automatique à la place de VIctory 2X (6 parties Radeon sur 13 avec VIctory 2X ont fini carte retirée) ;
+désactivé jusqu'à ce que le joueur l'active. 20 threads sur 24 ont mesuré moins bien que 18 : 3/4 avec 4 laissés reste.
 
 ## Progression sur l'échelle de PortWatch VI
 
@@ -168,6 +252,7 @@ Le launcher est en anglais par défaut, avec le **portugais** et le **français*
 | **Graphique intégré** | Toutes les cartes sont lues par DXGI. Un PC avec seulement un graphique intégré (Intel Iris Xe / UHD) passe en Ultra bas avec les options lourdes désactivées et reçoit un avertissement avant PLAY : il faut une carte graphique de 4 Go ou plus pour bien tourner. |
 | **Hardware & ID** | Votre ID permanent (`VI-XXXX-XXXX`, tiré des composants du PC ; il reste après une réinstallation de Windows), votre matériel et le choix du moteur. |
 | **Partage du matériel** | **Désactivé par défaut.** Activé, il envoie **uniquement le matériel** (carte graphique, processeur, RAM, carte mère, Windows, type de disque), au plus une fois par jour, vers une base en écriture seule que seul edupode peut lire.<br>Il n'envoie jamais de logs, d'options, de chemins, de noms ni votre IP. Seules les moyennes sont publiques : [docs/HARDWARE-STATS.md](docs/HARDWARE-STATS.md). |
+| **Logs du jeu (envoyés)** | **Activés par défaut** (0.3.35). À la fermeture du jeu : un résumé (matériel, préréglage, options, durée, comment il a fini) et la fin du log, sans le nom d'utilisateur dans les chemins, vers la même boîte privée que Envoyer les erreurs, lus par edupode et l'équipe du projet. Jamais tes fichiers, sauvegardes ni IP.<br>Montré une fois avant une partie, avec ce qui est envoyé et pourquoi. Désactive-les là ou dans Matériel et ID : une fenêtre dit pourquoi ça aide, et **Désactiver quand même** est actif après 5 secondes. Qui avait dit non reste désactivé. |
 | **Mises à jour** | Vérifie GitHub à l'ouverture du launcher et **toutes les 5 minutes** : la release la plus récente du dépôt qui a un manifeste signé, quelle que soit la branche (`main` ou `edupode`). Une nouvelle version s'installe quand le jeu ne tourne pas, et seulement si sa signature et son SHA-256 correspondent. |
 | **Overlay FPS (F3)** | FPS actuels, moyenne de la dernière minute (AVG 1M), de toute la session (ALL), la pire demi-seconde (LOW), temps par image, draws, mémoire vidéo et RAM. |
 
@@ -182,7 +267,7 @@ Le launcher est en anglais par défaut, avec le **portugais** et le **français*
   3. Le launcher met les bons fichiers dans un zip sur votre Bureau, sans votre nom d'utilisateur dans les chemins. Il
      ouvre le dossier et copie un court résumé.
   4. Envoyez-le :
-     - **Send to edupode :** un clic. Une copie compacte (résumé, réglages, la fin de chaque log, sans votre nom d'utilisateur) part vers une boîte privée sur Cloudflare que seul edupode peut lire ; vous recevez le numéro du rapport.
+     - **Send to edupode :** un clic. Une copie compacte (résumé, réglages, la fin de chaque log, sans votre nom d'utilisateur) part vers une boîte privée sur Cloudflare que seuls edupode et l'équipe du projet (les collaborateurs de felicienradio/cold-project-vi) peuvent lire, chaque lecture étant enregistrée ; vous recevez le numéro du rapport.
      - **Ouvrir une issue GitHub :** une nouvelle [issue](https://github.com/edupode/cold-project-vi/issues) s'ouvre dans
        votre navigateur, déjà remplie (matériel, ce que vous avez coché, vos mots). Glissez-y le zip et appuyez sur
        **Submit new issue** (un compte GitHub gratuit est nécessaire).

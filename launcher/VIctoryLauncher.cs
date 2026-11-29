@@ -38,6 +38,8 @@ namespace VIctoryLauncher
             if (args.Contains("--pagefile")) return LauncherForm.SetManagedPagefile() ? 0 : 1;
             // The Setup page's "Resizable BAR in the NVIDIA driver", run as administrator (the driver asks for it).
             if (args.Contains("--rebar-profile")) return SmoothMotion.SetRebar(true) == null ? 0 : 1;
+            // AMD Fluid Motion Frames through ADLX, in a process of its own (AmdFluidMotion.cs).
+            if (args.Contains("--afmf")) return AmdFluidMotion.Child(args);
             // After an update: the launcher it replaced ends first (it still holds the one-launcher lock).
             int wait = Array.IndexOf(args, "--wait-pid");
             int pid;
@@ -56,12 +58,28 @@ namespace VIctoryLauncher
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+                // The theme (launcher.ini's theme=) before any window or brush is made.
+                Theme.Use(SavedTheme());
                 Application.Run(new LauncherForm());
             }
             return 0;
         }
 
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
+
+        // launcher.ini's theme= (%LOCALAPPDATA%\VIctory\launcher.ini), read before the form exists.
+        static string SavedTheme()
+        {
+            try
+            {
+                var ini = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VIctory", "launcher.ini");
+                if (File.Exists(ini))
+                    foreach (var line in File.ReadAllLines(ini))
+                        if (line.StartsWith("theme=")) return line.Substring(6).Trim();
+            }
+            catch (Exception) { }
+            return "plum";
+        }
     }
 
     // A preset: render scale and the switches it turns on.
@@ -93,8 +111,9 @@ namespace VIctoryLauncher
     partial class LauncherForm : Form
     {
         static bool Pt, Fr;
-        // French comes from French.cs (looked up by the English text), or from fr when a call passes it.
-        static string L(string en, string pt, string fr = null) { return Fr ? (fr ?? Fr_(en)) : Pt ? pt : en; }
+        // French comes from French.cs (looked up by the English text), or from fr when a call passes it; the other
+        // languages from their file (Languages.cs), looked up by the English text too.
+        static string L(string en, string pt, string fr = null) { return Fr ? (fr ?? Fr_(en)) : Pt ? pt : LangText != null ? FromFile(en) : en; }
 
         // Opens the launcher again (a new language). Application.Restart started the new one while this one
         // still held the one-launcher lock, so the new one saw "already running" and quit: nothing reopened.
@@ -125,7 +144,7 @@ namespace VIctoryLauncher
         Heading presetHeading, gameHeading;
         readonly List<ModeCard> cards = new List<ModeCard>();
         int modeIndex = -1;
-        CheckBox panelBox, borderlessBox, fps60Box, reserveBox, smoothBox, qualityBox, facesBox, loadingBox, fightsBox, warmBox, cpuBox;
+        CheckBox panelBox, borderlessBox, fps60Box, reserveBox, smoothBox, qualityBox, facesBox, loadingBox, fightsBox, warmBox, cpuBox, lighterBox;
         LoadBar loadBar;
         TextBox logBox;
         Pill playButton, prepareButton, buildButton, closeButton;
@@ -153,6 +172,10 @@ namespace VIctoryLauncher
         // The order the preset cards show the modes in (modes keep their numbers in launcher.ini).
         static readonly int[] CardOrder = { 0, 1, 2, 5, 3, 4, 6 };
         const int ModeUltraLow = 5, ModeCustom = 6;
+        // The weak presets' game quality settings (Custom.cs, GameQuality): shadows 1280 px ("1"), the detail
+        // distance 0.35 of the game's range and fewer small objects far away (2.0) on Ultra Low; shadows only on
+        // Modest PC.
+        const string UltraLowShadows = "1", UltraLowLod = "0.35", UltraLowCull = "2", ModestShadows = "1";
 
         public const string DiscordInvite = "https://discord.gg/648WEXCAsZ";
         public const string DiscordChannel = "Send bugs here please";
@@ -172,13 +195,12 @@ namespace VIctoryLauncher
             FormClosed += (s, e) => { closing = true; };
             Activated += (s, e) => { if (closePrompt && !closing) { try { BeginInvoke(new Action(() => { if (!closing) closePrompt = false; })); } catch (Exception) { } } };
             Anim.Attach(this, ReadSetting("animations") != "0");
-            Pt = ReadSetting("lang") == "pt";
-            Fr = ReadSetting("lang") == "fr";
+            SetLanguage(ReadSetting("lang"));
             cacheDir = ReadSetting("cache");
             if (cacheDir == null || (!cacheDir.All(c => c < 128) && cacheDir == Path.Combine(dataRoot, "cache"))) cacheDir = DefaultCacheDir();
             dataDir = ReadSetting("data") ?? Path.Combine(dataRoot, "data");
             modes = new Mode[] {
-                new Mode(L("Recommended", "Recomendado"), "720p → 1080p", L("Balanced · edupode", "Equilibrado · edupode"),
+                new Mode(L("Beefy PC mode", "Beefy PC mode", "Beefy PC mode"), "720p → 1080p", L("Balanced · edupode", "Equilibrado · edupode"),
                     L("The world drawn at 1280x720 and rebuilt to 1080p by the game's own upscaler, texture levels held (video memory under budget), 60 FPS clock. About 22-26 FPS in the open world and 35+ in cutscenes on an RTX 5070 Ti laptop (6-8 GB of video memory, ~20 GB of RAM).",
                       "O mundo desenhado a 1280x720 e reconstruido para 1080p pelo upscaler do proprio jogo, niveis de texturas guardados (VRAM dentro do limite), relogio de 60 FPS. Cerca de 22-26 FPS no mundo aberto e 35+ nas cutscenes num portatil RTX 5070 Ti (6-8 GB de VRAM, ~20 GB de RAM)."),
                     "0.6666667", true, false),
@@ -256,6 +278,8 @@ namespace VIctoryLauncher
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            // The first focus on PLAY: a list lower on the page would take it, and the page would open scrolled down to it.
+            if (playButton != null && playButton.CanFocus) ActiveControl = playButton;
             // PLAY follows the game and the tasks on its own (a game closed, a build done).
             var timer = new System.Windows.Forms.Timer { Interval = 2000 };
             timer.Tick += (s, a) => { if (!setupBusy) Refresh2(); };
@@ -278,13 +302,14 @@ namespace VIctoryLauncher
             later.Start();
             StartUpdates();
             StartHardwareShare();
+            RepairEngine();
         }
 
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-            // The PayDrop theme is dark: a dark title bar, tinted plum where Windows 11 allows it.
-            int on = 1;
+            // The title bar follows the theme: dark (or light), tinted with its side colour where Windows 11 allows it.
+            int on = Theme.Dark ? 1 : 0;
             try { if (DwmSetWindowAttribute(Handle, 20, ref on, 4) != 0) DwmSetWindowAttribute(Handle, 19, ref on, 4); } catch (Exception) { }
             int caption = Theme.Side.R | (Theme.Side.G << 8) | (Theme.Side.B << 16);
             try { DwmSetWindowAttribute(Handle, 35, ref caption, 4); } catch (Exception) { }
@@ -370,18 +395,48 @@ namespace VIctoryLauncher
             var report = new Pill { Text = L("Send errors (GitHub / Discord)", "Enviar erros (GitHub / Discord)"), Size = new Size(184, 34), Location = new Point(16, 0), BackColor = Theme.Side, Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
             report.Click += (s, e) => ReportErrors();
             side.Controls.Add(report);
-            var en = new Pill { Link = true, Text = "EN", Size = new Size(58, 30), BackColor = Theme.Side, Anchor = AnchorStyles.Bottom | AnchorStyles.Left, Main = !Pt && !Fr };
-            var pt = new Pill { Link = true, Text = "PT", Size = new Size(58, 30), BackColor = Theme.Side, Anchor = AnchorStyles.Bottom | AnchorStyles.Left, Main = Pt };
-            var fr = new Pill { Link = true, Text = "FR", Size = new Size(58, 30), BackColor = Theme.Side, Anchor = AnchorStyles.Bottom | AnchorStyles.Left, Main = Fr };
-            en.Click += (s, e) => { if (Pt || Fr) { Pt = false; Fr = false; SaveSettings(); RestartLauncher(); } };
-            pt.Click += (s, e) => { if (!Pt) { Pt = true; Fr = false; SaveSettings(); RestartLauncher(); } };
-            fr.Click += (s, e) => { if (!Fr) { Fr = true; Pt = false; SaveSettings(); RestartLauncher(); } };
-            side.Controls.Add(en); side.Controls.Add(pt); side.Controls.Add(fr);
+            // The language: a button with the current one's name that opens the list of every language there is
+            // (English, Portuguese, French and each translation file, Languages.cs); a choice is saved and the
+            // launcher opens again in it.
+            var languages = Languages();
+            var current = languages.FirstOrDefault(l => l.Key == Lang);
+            var langButton = new Pill { Link = true, Text = (current.Value ?? "English") + "  ▾", Size = new Size(184, 30), BackColor = Theme.Side, Anchor = AnchorStyles.Bottom | AnchorStyles.Left, Main = true };
+            var langMenu = new ContextMenuStrip { ShowImageMargin = false, ShowCheckMargin = true };
+            foreach (var l in languages)
+            {
+                var code = l.Key;
+                var item = new ToolStripMenuItem(l.Value) { Checked = code == Lang };
+                item.Click += (s, e) => { if (code == Lang) return; SetLanguage(code); SaveSettings(); RestartLauncher(); };
+                langMenu.Items.Add(item);
+            }
+            langButton.Click += (s, e) => langMenu.Show(langButton, new Point(0, -langMenu.PreferredSize.Height));
+            side.Controls.Add(langButton);
             var tech = new Label { Text = "D3D12 · SM 6.6", Font = Theme.Mono(8f), ForeColor = Theme.Dim, AutoSize = true, BackColor = Theme.Side, Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
             side.Controls.Add(tech);
+            // The theme picker: one circle per theme; a click saves it (launcher.ini theme=) and opens the launcher again in it.
+            int lang = Fr ? 2 : Pt ? 1 : 0;
+            var themeLabel = new Label { Text = L("Theme", "Tema", "Thème") + " · " + Theme.Label(Theme.Current, lang), Font = Theme.Ui(8.5f), ForeColor = Theme.Muted, AutoSize = true, BackColor = Theme.Side, Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
+            side.Controls.Add(themeLabel);
+            var dots = new List<ThemeDot>();
+            var dotTips = new ToolTip();
+            foreach (var name in Theme.Names)
+            {
+                var n = name;
+                var d = new ThemeDot { ThemeName = n, BackColor = Theme.Side, Anchor = AnchorStyles.Bottom | AnchorStyles.Left };
+                dotTips.SetToolTip(d, Theme.Label(n, lang));
+                d.MouseEnter += (s, e) => themeLabel.Text = L("Theme", "Tema", "Thème") + " · " + Theme.Label(n, lang);
+                d.MouseLeave += (s, e) => themeLabel.Text = L("Theme", "Tema", "Thème") + " · " + Theme.Label(Theme.Current, lang);
+                d.Click += (s, e) => { if (n == Theme.Current) return; WriteSetting("theme", n); SaveSettings(); RestartLauncher(); };
+                dots.Add(d);
+                side.Controls.Add(d);
+            }
             side.Resize += (s, e) => {
-                report.Top = side.Height - 124;
-                en.Location = new Point(16, side.Height - 80); pt.Location = new Point(79, side.Height - 80); fr.Location = new Point(142, side.Height - 80);
+                themeLabel.Location = new Point(18, side.Height - 152);
+                for (int i = 0; i < dots.Count; i++) dots[i].Location = new Point(14 + i * 37, side.Height - 128);
+            };
+            side.Resize += (s, e) => {
+                report.Top = side.Height - 200;
+                langButton.Location = new Point(16, side.Height - 80);
                 tech.Location = new Point((side.Width - tech.Width) / 2, side.Height - 36);
             };
             return side;
@@ -603,13 +658,16 @@ namespace VIctoryLauncher
             var page = Page();
             const int X = 40, W = 900;
             Theme.TestedText = L("Tested", "Testado", "Testé");
+            Theme.ExperimentalText = L("Experimental", "Experimental", "Expérimental");
 
             // The poster: Julia's Launcher and the build along the top rule, the headline, one sentence, PLAY and
             // Setup, the readiness steps as milestone chips on the rings, the hardware along the bottom rule
             // (Refresh2 and UpdateBanner fill them in). The strip of checks stays as the steps' data, not drawn.
             statusStrip = new StatusStrip();
             banner = new Hero { Location = new Point(0, 0), Size = new Size(2 * X + W, Hero.Rows),
-                Brand = "Julia's Launcher", BrandValue = "v" + Updater.Version,
+                // (The name and the version are in the top bar already: the poster names the page.)
+                Brand = L("Play", "Jogar", "Jouer"), BrandValue = L("Everything the game needs, checked", "Tudo o que o jogo precisa, verificado", "Tout ce qu'il faut au jeu, vérifié"),
+                StepsTitle = L("Ready to play", "Pronto para jogar", "Prêt à jouer"),
                 RightLabel = L("Build", "Versao", "Version"),
                 RightValue = L("Xbox Series, run through VIctory", "Xbox Series, corrida pelo VIctory", "Xbox Series, lancée par VIctory"),
                 Title = L("Ready", "Pronto", "Prêt"), Accent = L("when you are.", "quando quiseres.", "quand tu veux."),
@@ -695,8 +753,8 @@ namespace VIctoryLauncher
             outputBox.SelectedIndex = 0;
             outputBox.SelectedIndexChanged += (s, e) => { SaveSettings(); Refresh2(); };
             new ToolTip { AutoPopDelay = 20000 }.SetToolTip(outputBox, L(
-                "The resolution the game draws its picture for; the preset's scale applies on top (Recommended at 4K draws 2560x1440 and upscales). Higher output: a sharper picture, more video memory for the screen's images (about +0.5 GB at 2K, +1.5 GB at 4K) and more work for the card; the CPU stays the limit on strong cards. 2K and 4K are new: tell us on Discord how they run.",
-                "A resolucao para a qual o jogo desenha a imagem; a escala do preset aplica-se por cima (o Recomendado em 4K desenha 2560x1440 e amplia). Saida maior: imagem mais nitida, mais VRAM para as imagens do ecra (cerca de +0,5 GB em 2K, +1,5 GB em 4K) e mais trabalho para a placa; em placas fortes o limite continua a ser o processador. 2K e 4K sao novos: conta-nos no Discord como correm."));
+                "The resolution the game draws its picture for; the preset's scale applies on top (Beefy PC mode at 4K draws 2560x1440 and upscales). Higher output: a sharper picture, more video memory for the screen's images (about +0.5 GB at 2K, +1.5 GB at 4K) and more work for the card; the CPU stays the limit on strong cards. 2K and 4K are new: tell us on Discord how they run.",
+                "A resolucao para a qual o jogo desenha a imagem; a escala do preset aplica-se por cima (o Beefy PC mode em 4K desenha 2560x1440 e amplia). Saida maior: imagem mais nitida, mais VRAM para as imagens do ecra (cerca de +0,5 GB em 2K, +1,5 GB em 4K) e mais trabalho para a placa; em placas fortes o limite continua a ser o processador. 2K e 4K sao novos: conta-nos no Discord como correm."));
             page.Controls.Add(outputBox);
             y += 42;
             for (int i = 0; i < CardOrder.Length; i++)
@@ -705,7 +763,7 @@ namespace VIctoryLauncher
                 // Seven presets and six 12 px gaps fill exactly W (the last one reaches the right edge).
                 int cl = (int)Math.Round(i * (W + 12) / 7.0), cr = (int)Math.Round((i + 1) * (W + 12) / 7.0) - 12;
                 var c = new ModeCard { Title = modes[k].Name, Tag2 = modes[k].Tag, Line = modes[k].Short, Location = new Point(X + cl, y), Size = new Size(cr - cl, 78), Tag = k };
-                c.Click += (s, e) => { SelectMode(k); if (k == ModeCustom) Show(PageCustom); };
+                c.Click += (s, e) => { ManualChoice(); SelectMode(k); if (k == ModeCustom) Show(PageCustom); };
                 cards.Add(c);
                 page.Controls.Add(c);
             }
@@ -716,8 +774,8 @@ namespace VIctoryLauncher
 
             // Launch options: three columns of flat rows (title, one muted line, the switch), a hairline between rows.
             page.Controls.Add(new Heading(L("Launch options", "Opcoes de arranque", "Options de lancement")) { Location = new Point(X, y), Width = W - 370, Hair = false });
-            var best = new Pill { Text = L("Reset to recommended", "Repor o recomendado", "Revenir au recommandé"), Location = new Point(X + W - 354, y - 3), Size = new Size(200, 32) };
-            best.Click += (s, e) => Recommended();
+            var best = new Pill { Text = L("Automatic for this PC", "Automatico para este PC", "Automatique pour ce PC"), Location = new Point(X + W - 354, y - 3), Size = new Size(200, 32) };
+            best.Click += (s, e) => { WriteSetting("auto", "1"); AutoBest(true); };
             page.Controls.Add(best);
             var tweaks = new Pill { Text = L("Advanced Tweaks", "Ajustes avancados", "Réglages avancés"), Location = new Point(X + W - 146, y - 3), Size = new Size(146, 32) };
             tweaks.Click += (s, e) => Show(PageCustom);
@@ -736,27 +794,33 @@ namespace VIctoryLauncher
             Func<string, string, int, int, bool, CheckBox> T = (title, line, col, row, on) => {
                 var t = new OptionCard { Text = title, Line = line, Checked = on, Location = new Point(X + colLeft(col), y + row * 70), Size = new Size(colLeft(col + 1) - colLeft(col) - 28, 70) };
                 t.CheckedChanged += (s, e) => Refresh2();
+                // A click (mouse or keyboard) is the player's own choice; the launcher setting it is not.
+                t.Click += (s, e) => ManualChoice();
                 page.Controls.Add(t);
                 return t;
             };
             borderlessBox = T(L("★ Borderless Fullscreen", "★ Ecra inteiro sem bordas"), L("Native desktop presentation", "Apresentacao nativa no ambiente de trabalho"), 0, 0, true);
             fps60Box = T(L("★ Unlock 60 FPS Clock", "★ Desbloquear relogio de 60 FPS"), L("Decoupled simulation tick (no 30 FPS cap)", "Tick de simulacao separado (sem limite de 30 FPS)"), 0, 1, true);
             panelBox = T(L("★ Diagnostics Overlay (F3)", "★ Overlay de diagnostico (F3)"), L("FPS, frame time, VRAM & RAM", "FPS, tempo de frame, VRAM e RAM"), 0, 2, true);
-            smoothBox = T(L("Frame generation", "Geracao de frames"), FrameGenLine(), 0, 3, true);
-            reserveBox = T(L("Keep the most video memory", "Guardar o maximo de VRAM"), L("Windows reserves video memory for the game", "O Windows reserva VRAM para o jogo"), 1, 0, true);
+            smoothBox = T(FgTitle(), FrameGenLine(), 0, 3, true);
+            reserveBox = T(L("◇ Keep the most video memory", "◇ Guardar o maximo de VRAM"), L("Windows reserves video memory for the game", "O Windows reserva VRAM para o jogo"), 1, 0, true);
             cpuBox = T(L("★ More CPU cores", "★ Mais nucleos do processador"), L("Half the cores copy the game's memory (+1 FPS)", "Metade dos nucleos copia a memoria do jogo (+1 FPS)"), 1, 1, true);
-            warmBox = T(L("Load pipelines before the game", "Carregar pipelines antes do jogo"), L("No stutter the first time you see a place", "Sem engasgos a primeira vez que ves um sitio"), 1, 2, true);
+            warmBox = T(L("◇ Load pipelines before the game", "◇ Carregar pipelines antes do jogo"), L("No stutter the first time you see a place", "Sem engasgos a primeira vez que ves um sitio"), 1, 2, true);
             fightsBox = T(L("★ Crowds and fights", "★ Multidoes e lutas"), L("2 GB of the game's buffers on the card", "2 GB dos buffers do jogo na placa"), 1, 3, true);
             // Anti-stretch is off for everyone and hidden since 0.3.14 (it turned the picture cyan and dark): the
             // box stays for the code that reads it, out of sight, and the picture fixes move up into its place.
             qualityBox = T(L("Anti-stretch", "Anti-esticados"), L("Fewer stretched bodies; several FPS slower", "Menos corpos esticados; varios FPS mais lento"), 2, 3, false);
             qualityBox.Visible = false;
-            facesBox = T(L("Rainbow-face fix", "Correcao das caras arco-iris"), L("Textures finish uploading first; costs FPS", "Texturas acabam de subir primeiro; custa FPS"), 2, 0, false);
-            loadingBox = T(L("Fast loading (experimental)", "Carregamento rapido (experimental)"), L("Shorter loading pauses; untested", "Pausas de carregamento mais curtas; nao testado"), 2, 1, false);
+            facesBox = T(L("◇ Rainbow-face fix", "◇ Correcao das caras arco-iris"), L("Textures finish uploading first; costs FPS", "Texturas acabam de subir primeiro; custa FPS"), 2, 0, false);
+            loadingBox = T(L("◇ Fast loading", "◇ Carregamento rapido"), L("Shorter loading pauses; untested", "Pausas de carregamento mais curtas; nao testado"), 2, 1, false);
+            // The game's own detail settings lighter (victory_loader::engine, from VIctory-Hydra) on any preset: the
+            // weak presets have them already.
+            lighterBox = T(L("◇ Lighter game detail", "◇ Detalhe do jogo mais leve", "◇ Détails du jeu plus légers"),
+                L("More FPS: smaller shadows, less detail far away", "Mais FPS: sombras menores, menos detalhe ao longe", "Plus de FPS : ombres plus petites, moins de détails au loin"), 2, 2, false);
             y += 4 * 70 + 14;
             // Which frame generation, when the switch above is on.
             page.Controls.Add(new Label { Text = L("Frame generation engine", "Motor de geracao de frames", "Moteur de génération d'images"), Location = new Point(X, y + 6), AutoSize = true, ForeColor = Theme.Soft, BackColor = Theme.Back, Font = Theme.Ui(9.5f) });
-            fgBox = new ComboBox { Location = new Point(X + 220, y + 2), Width = 340, DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, BackColor = Theme.Card, ForeColor = Theme.Text };
+            fgBox = new Dropdown { Location = new Point(X + 220, y + 2), Width = 340, DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, BackColor = Theme.Card, ForeColor = Theme.Text };
             fgBox.SelectedIndexChanged += (s, e) => PickFg();
             page.Controls.Add(fgBox);
             y += 40;
@@ -835,6 +899,9 @@ namespace VIctoryLauncher
                           "★ Testado no PC do edupode: +1 FPS no mundo aberto (21,6 contra 20,5) e menos 2,3 ms a preparar cada frame. O limite e o processador (a placa espera ~0 ms por frame): 6 ajudantes refrescavam os buffers e as texturas do jogo (~18 ms de um frame de 44 ms); isto da-lhes metade dos teus nucleos (ate 12) e pergunta ao Windows que paginas mudaram numa thread a parte.");
             d[warmBox] = L("New: before the game starts, a loading bar makes every pipeline earlier sessions drew with, in separate processes, so the driver has them ready: no stutter the first time you see a place. Takes seconds once the cache is ready; after a VIctory or driver update it takes longer, once.",
                            "Novo: antes de o jogo arrancar, uma barra de carregamento prepara todas as pipelines usadas nas sessoes anteriores, em processos a parte, para o driver ja as ter: sem engasgos a primeira vez que ves um sitio. Demora segundos com a cache pronta; depois de atualizar o VIctory ou o driver demora mais, uma vez.");
+            d[lighterBox] = L("Experimental: the game's own settings made lighter before it starts (from VIctory-Hydra): shadows at 1280 px instead of 2048, objects switch to their simpler versions nearer, and fewer small objects far away. More FPS for a little less detail in the distance. Ultra Low and Modest PC have it already; the weak presets ignore this box.",
+                "Experimental: as definicoes do proprio jogo mais leves antes de arrancar (do VIctory-Hydra): sombras a 1280 px em vez de 2048, os objetos passam a versoes mais simples mais perto, e menos objetos pequenos ao longe. Mais FPS por um pouco menos de detalhe a distancia. O Ultra baixo e o PC modesto ja o tem; os presets fracos ignoram esta caixa.",
+                "Expérimental : les réglages du jeu lui-même allégés avant son démarrage (de VIctory-Hydra) : ombres en 1280 px au lieu de 2048, les objets passent plus tôt à leurs versions simples, et moins de petits objets au loin. Plus de FPS pour un peu moins de détails au loin. Ultra bas et PC modeste l'ont déjà ; les préréglages légers ignorent cette case.");
             d[loadingBox] = L("Experimental: textures the game builds on the CPU no longer wait for the game's memory to settle. Shorter loading pauses; untested.",
                               "Experimental: as texturas que o jogo prepara no processador deixam de esperar que a memoria assente. Pausas de carregamento mais curtas; nao testado.");
             return d;
@@ -842,17 +909,69 @@ namespace VIctoryLauncher
 
         // The setup that worked on edupode's PC: 720p with light textures, borderless (test A), 60 FPS clock, overlay;
         // plus the new video-memory reserve and Smooth Motion.
-        void Recommended()
+        void Recommended(bool say = true)
         {
             SelectMode(0);
             panelBox.Checked = true; borderlessBox.Checked = true; fps60Box.Checked = true; reserveBox.Checked = true;
             smoothBox.Checked = rtxFrameGen;
-            fightsBox.Checked = !integratedOnly && vramGb >= 11; cpuBox.Checked = true; qualityBox.Checked = false; facesBox.Checked = false; loadingBox.Checked = false; warmBox.Checked = true;
-            Log(L("Recommended setup (= the TUDO + lutas shortcut): Recommended 720p, overlay, borderless, 60 FPS clock, 2 GB of buffers for crowds, video memory reserve" + (rtxFrameGen ? ", Smooth Motion." : "."),
-                  "Configuracao recomendada (= atalho TUDO + lutas): Recomendado 720p, overlay, sem bordas, relogio de 60 FPS, 2 GB de buffers para multidoes, reserva de VRAM" + (rtxFrameGen ? ", Smooth Motion." : "."),
-                  "Réglages recommandés (= raccourci TUDO + lutas) : Recommandé 720p, overlay, sans bordure, horloge à 60 FPS, 2 Go de buffers pour les foules, réserve de VRAM" + (rtxFrameGen ? ", Smooth Motion." : ".")));
+            fightsBox.Checked = !integratedOnly && vramGb >= 11; cpuBox.Checked = true; qualityBox.Checked = false; facesBox.Checked = false; loadingBox.Checked = false; lighterBox.Checked = false; warmBox.Checked = true;
+            if (say) Log(L("Recommended setup (= the TUDO + lutas shortcut): Beefy PC mode 720p, overlay, borderless, 60 FPS clock, 2 GB of buffers for crowds, video memory reserve" + (rtxFrameGen ? ", Smooth Motion." : "."),
+                  "Configuracao recomendada (= atalho TUDO + lutas): Beefy PC mode 720p, overlay, sem bordas, relogio de 60 FPS, 2 GB de buffers para multidoes, reserva de VRAM" + (rtxFrameGen ? ", Smooth Motion." : "."),
+                  "Réglages recommandés (= raccourci TUDO + lutas) : Beefy PC mode 720p, overlay, sans bordure, horloge à 60 FPS, 2 Go de buffers pour les foules, réserve de VRAM" + (rtxFrameGen ? ", Smooth Motion." : ".")));
             // Integrated graphics: the lightest setup, nothing that costs memory it does not have.
             if (integratedOnly) { SelectMode(ModeUltraLow); fps60Box.Checked = false; smoothBox.Checked = false; fightsBox.Checked = false; }
+        }
+
+        // Automatic settings (launcher.ini auto, on unless the player chose something): every time the launcher
+        // opens, the preset this PC's card and memory hold best, the tested options, and the frame generation that is
+        // tested on this card (NVIDIA Smooth Motion on an RTX 40/50; the experimental ones are never turned on by
+        // themselves). A preset, an option or a frame generation the player picks turns it off; "Automatic for this
+        // PC" turns it on again.
+        bool AutoOn { get { return ReadSetting("auto") != "0"; } }
+
+        void ManualChoice()
+        {
+            if (!AutoOn) return;
+            WriteSetting("auto", "0");
+            Log(L("Your own settings from now on (\"Automatic for this PC\" brings the automatic ones back).",
+                  "As tuas definicoes a partir de agora (\"Automatico para este PC\" repoe as automaticas).",
+                  "Tes propres réglages désormais (« Automatique pour ce PC » rétablit les automatiques)."));
+        }
+
+        // The preset for this PC: the lightest for integrated graphics, 16 GB of RAM or 6 GB of video memory or less;
+        // Modest PC under 10 GB of video memory or 24 GB of RAM; else Recommended.
+        int BestMode()
+        {
+            if (integratedOnly || (ramGb > 0 && ramGb <= 16.5) || (vramGb > 0 && vramGb <= 6.5)) return ModeUltraLow;
+            if ((vramGb > 0 && vramGb < 10) || (ramGb > 0 && ramGb < 24)) return 2;
+            return 0;
+        }
+
+        void AutoBest(bool loud)
+        {
+            // The preset is picked for this PC only when asked ("Automatic for this PC"), on a PC whose preset was
+            // never picked, or after its card or memory changed; otherwise the one it plays with stays. 0.3.21 picked
+            // it at every opening and moved an RX 7600 with 16 GB of RAM from Fastest (17 minutes of play) to Ultra
+            // Low, which ended in its first frame.
+            var hw = (gpuName ?? "") + "|" + Math.Round(vramGb) + "|" + Math.Round(ramGb);
+            var known = ReadSetting("auto_hw");
+            bool pick = loud || modeIndex < 0 || (!string.IsNullOrEmpty(known) && known != hw);
+            int keep = modeIndex;
+            Recommended(false);
+            SelectMode(pick ? BestMode() : keep);
+            WriteSetting("auto_hw", hw);
+            if (FgChoice != "auto") { WriteSetting("fg_engine", "auto"); rtxFrameGen = canSmooth; FillFgBox(); }
+            // Only the tested frame generation goes on by itself.
+            smoothBox.Checked = rtxFrameGen && !integratedOnly;
+            UpdateFgCard();
+            SaveSettings();
+            UpdateBanner(); Refresh2();
+            if (loud || ReadSetting("auto_said") != Selected.Name)
+            {
+                WriteSetting("auto_said", Selected.Name);
+                Log(string.Format(L("Automatic settings for this PC: {0}{1}, tested options only.", "Definicoes automaticas para este PC: {0}{1}, so opcoes testadas.", "Réglages automatiques pour ce PC : {0}{1}, options testées seulement."),
+                    Selected.Name, rtxFrameGen ? ", NVIDIA Smooth Motion" : ""));
+            }
         }
 
         void SelectMode(int k)
@@ -1144,11 +1263,11 @@ namespace VIctoryLauncher
             var page = Page();
             const int X = 40, W = 900;
             int y = PageTop(page, L("Controls", "Controlos", "Commandes"), L("Controls", "Controlos", "Commandes"), L("by what you do.", "pelo que fazes.", "selon l'action."), null);
-            page.Controls.Add(Small(L("Keyboard and mouse, and the Xbox controller button for each. A controller connected to the PC replaces all of this.",
-                                      "Teclado e rato, e o botao do comando Xbox de cada um. Um comando ligado ao PC substitui tudo isto.",
-                                      "Clavier et souris, et le bouton de la manette Xbox pour chacun. Une manette branchée au PC remplace tout cela."), X, y, W) );
-            page.Controls[page.Controls.Count - 1].Height = 38;
-            y += 40;
+            page.Controls.Add(Small(L("Keyboard and mouse, and the Xbox controller button for each. A controller connected to the PC replaces all of this. Saw a problem while playing? Press its number (Numpad, or Alt + the number) at that moment: it is marked in the game's log, and the reports show us the worst places (at the bottom of this page).",
+                                      "Teclado e rato, e o botao do comando Xbox de cada um. Um comando ligado ao PC substitui tudo isto. Viste um problema a jogar? Carrega no numero dele (teclado numerico, ou Alt + o numero) nesse momento: fica marcado no log do jogo, e os relatorios mostram-nos as piores partes (no fim desta pagina).",
+                                      "Clavier et souris, et le bouton de la manette Xbox pour chacun. Une manette branchée au PC remplace tout cela. Un problème en jouant ? Appuie sur son numéro (pavé numérique, ou Alt + le numéro) à ce moment-là : il est marqué dans le log du jeu, et les rapports nous montrent les pires endroits (en bas de cette page)."), X, y, W) );
+            page.Controls[page.Controls.Count - 1].Height = 58;
+            y += 62;
             Func<string, string, string, string[]> row = (what, key, pad) => new[] { what, key, pad };
             var groups = new List<Tuple<string, string[][]>> {
                 Tuple.Create(L("On foot", "A pe", "À pied"), new[] {
@@ -1196,6 +1315,19 @@ namespace VIctoryLauncher
                     row(L("Release the mouse", "Soltar o rato", "Libérer la souris"), "Alt / F1", "-"),
                     row(L("Show or hide the overlay (FPS, memory)", "Mostrar ou esconder o overlay (FPS, memoria)", "Afficher ou masquer l'overlay (FPS, mémoire)"), "F3", "-"),
                     row(L("Record a frame (recording mode)", "Gravar um frame (modo de gravacao)", "Enregistrer une image (mode enregistrement)"), "F9", "-"),
+                }),
+                // The problem marks (victory-gpu host/marks.rs): each one goes into the game's log with the moment's
+                // numbers, and the reports count them by kind, so the worst places of the game show.
+                Tuple.Create(L("Saw a problem? Mark it (it goes into the game's log)", "Viste um problema? Marca-o (fica no log do jogo)", "Un problème ? Marque-le (il va dans le log du jeu)"), new[] {
+                    row(L("1 · Something drawn wrong: stretched bodies, wrong colours, flicker", "1 · Algo desenhado mal: corpos esticados, cores erradas, piscar", "1 · Quelque chose de mal dessiné : corps étirés, couleurs fausses, scintillement"), "Num 1 / Alt+1", "-"),
+                    row(L("2 · Black, missing or blurry textures", "2 · Texturas pretas, em falta ou desfocadas", "2 · Textures noires, manquantes ou floues"), "Num 2 / Alt+2", "-"),
+                    row(L("3 · Low FPS near people, crowds or fights", "3 · FPS baixos perto de pessoas, multidoes ou lutas", "3 · FPS bas près des gens, des foules ou des combats"), "Num 3 / Alt+3", "-"),
+                    row(L("4 · Stutter, short freezes, lag", "4 · Engasgos, paragens curtas, lag", "4 · Saccades, petits gels, lag"), "Num 4 / Alt+4", "-"),
+                    row(L("5 · Low FPS driving, flying or moving fast", "5 · FPS baixos a conduzir, voar ou andar depressa", "5 · FPS bas en conduisant, en volant ou en allant vite"), "Num 5 / Alt+5", "-"),
+                    row(L("6 · Sound cut, missing or crackling", "6 · Som cortado, em falta ou a estalar", "6 · Son coupé, absent ou qui grésille"), "Num 6 / Alt+6", "-"),
+                    row(L("7 · Keys, mouse or pad not answering", "7 · Teclas, rato ou comando nao respondem", "7 · Touches, souris ou manette qui ne répondent pas"), "Num 7 / Alt+7", "-"),
+                    row(L("8 · Stuck, odd physics, a mission that fails", "8 · Preso, fisica estranha, missao que falha", "8 · Bloqué, physique bizarre, mission qui échoue"), "Num 8 / Alt+8", "-"),
+                    row(L("9 · Anything else, or the game seems about to close", "9 · Outra coisa, ou o jogo parece prestes a fechar", "9 · Autre chose, ou le jeu semble sur le point de fermer"), "Num 9 / Alt+9", "-"),
                 }),
             };
             foreach (var g in groups)
@@ -1255,7 +1387,7 @@ namespace VIctoryLauncher
         {
             return Pt ? new[] {
                 "JOGAR",
-                "   •  Predefinicoes: Recomendado (720p), Mais rapido e PC modesto (540p), Ultra baixo (PCs com muito pouca memoria), Nitido e",
+                "   •  Predefinicoes: Beefy PC mode (720p), Mais rapido e PC modesto (540p), Ultra baixo (PCs com muito pouca memoria), Nitido e",
                 "      cgbj classico (1080p), Personalizado (os teus valores). O launcher escolhe uma pelo teu hardware na primeira vez.",
                 "   •  Opcoes de arranque: passa o rato por cada uma para ver o que faz. A ★ marca o que foi testado.",
                 "   •  JOGAR prepara as pipelines, abre o jogo e, quando fecha, guarda as pipelines desta sessao para a proxima.",
@@ -1304,7 +1436,7 @@ namespace VIctoryLauncher
                 "   •  Alt ou F1 solta o rato. A pagina Controlos tem o resto.",
             } : Fr ? new[] {
                 "JOUER",
-                "   •  Préréglages : Recommandé (720p), Le plus rapide et PC modeste (540p), Ultra bas (PC avec très peu de mémoire), Net et",
+                "   •  Préréglages : Beefy PC mode (720p), Le plus rapide et PC modeste (540p), Ultra bas (PC avec très peu de mémoire), Net et",
                 "      cgbj classique (1080p), Personnalisé (tes valeurs). Le launcher en choisit un selon ton matériel la première fois.",
                 "   •  Options de lancement : survole chacune pour voir ce qu'elle fait. ★ marque ce qui a été testé.",
                 "   •  JOUER charge les pipelines, lance le jeu et, à sa fermeture, garde les pipelines de cette session pour la prochaine.",
@@ -1353,7 +1485,7 @@ namespace VIctoryLauncher
                 "   •  Alt ou F1 libère la souris. La page Commandes a le reste.",
             } : new[] {
                 "PLAY",
-                "   •  Presets: Recommended (720p), Fastest and Modest PC (540p), Ultra Low (PCs with very little memory), Sharp and",
+                "   •  Presets: Beefy PC mode (720p), Fastest and Modest PC (540p), Ultra Low (PCs with very little memory), Sharp and",
                 "      Classic cgbj (1080p), Custom (your values). The launcher picks one from your hardware the first time.",
                 "   •  Launch options: point at each to see what it does. ★ marks what was tested.",
                 "   •  PLAY loads the pipelines, starts the game and, when it closes, keeps this session's pipelines for the next one.",
@@ -1411,11 +1543,15 @@ namespace VIctoryLauncher
                 "   •  cgbj (cputroll/cgbj-reupload) — the performance build this one starts from",
                 "   •  AnyXboxSeries — Xbox Series runtime work",
                 "   •  Leonidas — fixes and research",
-                "   •  VIctory-NVIDIA (trustno1-coder) — the lighting for NVIDIA cards",
+                "   •  VIctory-NVIDIA (trustno1-coder) and its contributors — DLSS/FSR 3 frame generation, the F1 and F3 menus, save sharing, pads, the water and the lighting for NVIDIA cards: github.com/trustno1-coder/VIctory-NVIDIA",
+                "   •  foxhound (readmet3xt-lab) — the base of the VIctory-NVIDIA code merged here: github.com/readmet3xt-lab/foxhound",
+                "   •  cool_fox (codec-d), DexNom's VIctory, victory-memory-stack (skornuta) — fixes and memory work carried in with it",
+                "   •  DueTonight and mikan123pro — tested save sharing (VIctory-NVIDIA discussion #520)",
                 "   •  fxceless — rendering and performance fixes",
                 "   •  VIctory-7900XTX (avatarmanz) — adaptations from the AMD fork",
                 "   •  VIctory-Belobug-AMD (Belobug) — the alternative engine for Radeon cards: github.com/Belobug/VIctory-Belobug-AMD",
                 "   •  NVSmooth30 (ItsAdeline) — Smooth Motion on RTX 30 cards (experimental): github.com/ItsAdeline/NVSmooth30",
+                "   •  MFG Unlocker (dashdogy, MIT) — DLSS Frame Generation on RTX 20/30, fetched only when picked: github.com/dashdogy/MFG-Unlocker",
                 "   •  Cold Project VI (felicienradio) — the project page this remake follows",
             };
         }
@@ -1450,8 +1586,20 @@ namespace VIctoryLauncher
                 list.Add(Path.Combine(root, "victory.exe"));
                 list.Add(Path.Combine(AppDir, "victory.exe"));
                 // The newest first: a fresh build or a fresh update, whichever came last.
-                return list.Distinct(StringComparer.OrdinalIgnoreCase)
+                var ordered = list.Distinct(StringComparer.OrdinalIgnoreCase)
                     .OrderByDescending(p => File.Exists(p) ? File.GetLastWriteTimeUtc(p) : DateTime.MinValue).ToList();
+                // A launcher that does not run from inside a source folder (installed, or on the Desktop) plays the
+                // emulator its updates bring, whatever older builds lie in a source folder it found: on 0.3.23 an
+                // RTX 4060 kept stopping where that release's engine goes on, with its launcher updated (a source
+                // folder under %LOCALAPPDATA% and another victory.exe beside the game, 28/11/2026).
+                var updated = Path.Combine(AppDir, "victory.exe");
+                bool fromSource = src != null && (root + "\\").StartsWith(src.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
+                if (!fromSource && File.Exists(updated))
+                {
+                    ordered.RemoveAll(p => string.Equals(p, updated, StringComparison.OrdinalIgnoreCase));
+                    ordered.Insert(0, updated);
+                }
+                return ordered;
             }
         }
 
@@ -1465,6 +1613,21 @@ namespace VIctoryLauncher
                 if (File.Exists(Path.Combine(root, "victory.exe")) || File.Exists(Path.Combine(root, "unins000.exe"))) return root;
                 return Path.Combine(Path.GetDirectoryName(dataRoot), "app");
             }
+        }
+
+        // Which emulator the game starts with, for logs and reports: its path (user name taken out), size and date.
+        string ExeLine()
+        {
+            try
+            {
+                var exe = VictoryExe;
+                if (exe == null) return "victory.exe: none";
+                var f = new FileInfo(exe);
+                var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                var shown = exe.StartsWith(home, StringComparison.OrdinalIgnoreCase) ? "%USERPROFILE%" + exe.Substring(home.Length) : exe;
+                return string.Format(System.Globalization.CultureInfo.InvariantCulture, "victory.exe: {0} ({1:N0} bytes, {2:yyyy-MM-dd HH:mm} UTC)", shown, f.Length, f.LastWriteTimeUtc);
+            }
+            catch (Exception e) { return "victory.exe: " + e.Message; }
         }
 
         // This repository's own build (the `victory gpu` probe and the tools), whatever the engine.
@@ -1487,9 +1650,10 @@ namespace VIctoryLauncher
             int count = exeBox != null && exeBox.Visible ? exeBox.Items.Count : 0;
             gameStatus.Text = !game ? L("Choose the folder of your dump.", "Escolhe a pasta do teu dump.")
                 : exeProblem != null ? "✗  " + exeProblem
+                : dumpWarning != null ? "⚠  " + dumpWarning
                 : count > 1 ? string.Format(L("✓  Game found: {0} executables, choose one on the right.", "✓  Jogo encontrado: {0} executaveis, escolhe um a direita."), count)
                 : L("✓  Game found", "✓  Jogo encontrado", "✓  Jeu trouvé") + "  ·  " + Path.GetFileName(GameExe);
-            gameStatus.ForeColor = !game ? Theme.Dim : exeProblem != null ? Theme.Warn : Theme.Good;
+            gameStatus.ForeColor = !game ? Theme.Dim : exeProblem != null || dumpWarning != null ? Theme.Warn : Theme.Good;
             gameHeading.Note = game ? Path.GetFileName(GameExe) : "";
             gameHeading.Invalidate();
             var exe = VictoryExe;
@@ -1604,6 +1768,15 @@ namespace VIctoryLauncher
         {
             if (!failedEarly) { if (ReadSetting("edupode_fails") != "0") WriteSetting("edupode_fails", "0"); return; }
             if (UseAmdEngine || !hasRadeon || hasNvidia) return;
+            // Belobug's repository is gone from GitHub (removed 27/11/2026, its address answers 404): the AMD engine can
+            // no longer be downloaded, so the launcher moves to it only where an earlier Setup left its source.
+            if (!File.Exists(Path.Combine(AmdEngineDir, "Cargo.toml")))
+            {
+                Log(L("The edupode engine ended at start on this Radeon. Belobug's AMD engine can no longer be downloaded (its GitHub page was removed): staying with edupode. A report ('Send errors') helps us make it start on your card.",
+                      "O motor edupode fechou ao arrancar nesta Radeon. O motor AMD do Belobug ja nao pode ser descarregado (a pagina do GitHub foi removida): fica o edupode. Um relatorio ('Enviar erros') ajuda-nos a po-lo a arrancar na tua placa.",
+                      "Le moteur edupode s'est arrêté au lancement sur cette Radeon. Le moteur AMD de Belobug ne peut plus être téléchargé (sa page GitHub a été retirée) : edupode reste. Un rapport ('Envoyer les erreurs') nous aide à le faire démarrer sur ta carte."));
+                return;
+            }
             int fails;
             int.TryParse(ReadSetting("edupode_fails") ?? "0", out fails);
             fails++;
@@ -1670,7 +1843,7 @@ namespace VIctoryLauncher
             fact(L("Frame generation", "Geracao de frames", "Génération d'images"), fgText, Theme.Muted);
             fact(L("Engine", "Motor", "Moteur"), UseAmdEngine ? "AMD · Belobug" : L("Standard", "Padrao", "Standard"), UseAmdEngine ? Theme.Cyan : Theme.Muted);
             var fg = smoothBox as OptionCard;
-            if (fg != null) { fg.Line = FrameGenLine(); fg.Enabled = FrameGenAvailable; fg.Invalidate(); }
+            if (fg != null) { fg.Text = FgTitle(); fg.Line = FrameGenLine(); fg.Enabled = FrameGenAvailable; fg.Invalidate(); }
             banner.FactLabels = labels.ToArray();
             banner.FactValues = values.ToArray();
             banner.FactColors = colors.ToArray();
@@ -1751,9 +1924,13 @@ namespace VIctoryLauncher
             }
             // VIctory's own frame generation is experimental: off until the player turns it on.
             else if (OwnFrameGen && ReadSetting("smooth") == null) smoothBox.Checked = false;
+            // AMD Fluid Motion Frames changes the driver for every game: off until the player turns it on.
+            else if (AfmfHere && ReadSetting("smooth") == null) smoothBox.Checked = false;
             if (modeIndex < 0)
                 SelectMode(integratedOnly || (ramGb > 0 && ramGb <= 16.5) || (vramGb > 0 && vramGb <= 6.5) ? ModeUltraLow
                     : (vramGb > 0 && vramGb < 10) || (ramGb > 0 && ramGb < 24) ? 2 : 0);
+            // Automatic settings: picked again for this PC every time the launcher opens.
+            if (AutoOn) AutoBest(false);
             UpdateBanner();
             UpdateSmooth();
         }
@@ -1838,7 +2015,7 @@ namespace VIctoryLauncher
             set("VICTORY_LOG", "warn,victory_gpu::host=info,victory_gpu::copystat=info,victory_gpu::framegen=info");
             // The cgbj base (Play-VIctory.cmd pareto-residency) for a 12 GB card.
             set("VICTORY_DISPLAY_MODE", DisplayWidth + "x" + DisplayHeight);
-            set("VICTORY_CARD_BUFFERS_MB", "1024");
+            set("VICTORY_CARD_BUFFERS_MB", "1536");
             set("VICTORY_PIPELINE_BOOK", "1");
             set("VICTORY_RIPE_BLOCKS", "4");
             set("VICTORY_PRESSURE_FREE_MB", "1024");
@@ -1861,8 +2038,21 @@ namespace VIctoryLauncher
             set("VICTORY_THIN", "1");
             set("VICTORY_JOIN_PARTS", "8");
             set("VICTORY_UPLOAD_AHEAD", "1");
-            set("VICTORY_LEVELS_ON_DEMAND", "1");
+            // Every preset: whole textures and the game's buffers from 64 KB on the card. Levels on demand (cgbj's)
+            // left ~2,900 textures uploaded in part for minutes (dark, blurry) and cost 1.8 GB more video memory and
+            // 1.9 GB more RAM; buffers kept off the card had the card wait for the bus (Ultra Low on an RTX 5070 Ti
+            // laptop: 7.3 FPS as it was, 28.2 with the buffers on the card; measured 28/11/2026).
+            set("VICTORY_LEVELS_ON_DEMAND", "0");
             set("VICTORY_CARD_BUFFERS_MIN_KB", "64");
+            // The console's physical memory in 2 MB sections, not one per allocation: fewer views under each of
+            // Windows' section locks while the game maps memory (RyanCase94, fxceless #1274, via sagouindupm/Mandy).
+            // Beefy PC mode driving, RTX 5070 Ti laptop: 5-6 frames over 150 ms a session instead of 25-88, the
+            // longest 377-538 ms instead of up to 2.4 s, one FPS drop instead of 3-4; the same FPS (28/11/2026).
+            set("VICTORY_SECTION_MB", "2");
+            // Radeon cards: the GPU's crash notes (breadcrumbs and the faulting address, no texts), so a removed or
+            // reset device says which list and command it stopped in. 0.3.25's reports: 20 Radeon games (RX 6600-7900)
+            // ended in DXGI_ERROR_DEVICE_RESET with "no breadcrumbs", nothing to go on.
+            if (hasRadeon && !hasNvidia) set("VICTORY_D3D12_DRED", "light");
             // The NVIDIA fork's lighting, and the one wave64 water program that translates right.
             set("VICTORY_BVH_MISS", "1");
             set("VICTORY_AMBIENT_AIR", "1.5");
@@ -1893,8 +2083,11 @@ namespace VIctoryLauncher
             }
             if (m.Modest || integratedOnly || (vramGb > 0 && vramGb < 10))
             {
-                // 6-8 GB cards: less of the game's buffers on the card, smaller textures and batches.
-                set("VICTORY_CARD_BUFFERS_MB", "768");
+                // 6-8 GB cards: less of the game's buffers on the card, smaller textures and batches. Not under
+                // 1536 MB on 7-9 GB cards and 1024 on smaller ones: what stays off the card is read by the shaders
+                // across the bus, and the card stood waiting for it (0.3.25's reports, 7-9 GB cards: 768 MB had the
+                // card busy 24-49 ms a frame at 7.6-8 FPS, 1536-2048 MB 0-5 ms at 10.7-11 FPS).
+                set("VICTORY_CARD_BUFFERS_MB", vramGb > 6.5 || m.Modest && vramGb == 0 ? "1536" : "1024");
                 set("VICTORY_TEXTURE_MAX", "1024");
                 set("VICTORY_TEXTURE_STAGE_MB", "128");
                 set("VICTORY_RIPE_BLOCKS", "2");
@@ -1908,16 +2101,23 @@ namespace VIctoryLauncher
                 e.Remove("VICTORY_PRESSURE_CLEAR_MB");
                 e.Remove("VICTORY_TEXTURE_RAM_GUARD");
             }
+            // The game's own quality settings (victory_loader::engine, from VIctory-Hydra) on the weak presets only:
+            // a little less detail far away for frames. Recommended, Sharp and Classic cgbj keep the game's.
+            if (lighterBox.Checked && !m.Modest && !m.UltraLow && !m.Custom) GameQuality(e, "1", "0.35", "2", "0");
+            if (m.Modest) GameQuality(e, ModestShadows, "0", "0", "0");
+            if (m.UltraLow) GameQuality(e, UltraLowShadows, UltraLowLod, UltraLowCull, "0");
             if (m.UltraLow)
             {
-                // The least memory: 4-6 GB cards and 8-16 GB of RAM.
-                set("VICTORY_CARD_BUFFERS_MB", "512");
+                // The least memory: 4-6 GB cards and 8-16 GB of RAM. Up to 0.3.27 it also had texture levels made
+                // on demand, 512 MB of buffers on the card and none under 128 KB there: the card then waited for the
+                // bus 40-210 ms a frame, and Ultra Low ran at 0.8-5 FPS, below every other preset on the same cards
+                // (0.3.25's reports). Buffers on the card cost video memory, not RAM: off the card they take RAM.
+                set("VICTORY_CARD_BUFFERS_MB", vramGb > 6.5 ? "1536" : "1024");
                 set("VICTORY_TEXTURE_MAX", "512");
                 set("VICTORY_TEXTURE_STAGE_MB", "64");
                 set("VICTORY_RIPE_BLOCKS", "2");
                 set("VICTORY_CARD_ROOM_FOR_TARGETS_MB", "768");
-                set("VICTORY_CARD_BUFFERS_MIN_KB", "128");
-                set("VICTORY_LEVELS_ON_DEMAND", "1");
+                set("VICTORY_LEVELS_ON_DEMAND", "0");
                 e.Remove("VICTORY_POOL_FULLEST");
                 e.Remove("VICTORY_WINDOWS_BAR_MB");
             }
@@ -1928,7 +2128,7 @@ namespace VIctoryLauncher
             if (borderlessBox.Checked) { set("VICTORY_BORDERLESS", "1"); set("VICTORY_BORDERLESS_DPI", "0"); }
             if (fps60Box.Checked && !m.UltraLow) set("VICTORY_FPS_MAX", "60");
             // VIctory's own frame generation, for cards without Smooth Motion or NVSmooth30.
-            if (smoothBox.Checked && OwnFrameGen) set("VICTORY_FRAMEGEN", "1");
+            if (smoothBox.Checked && OwnFrameGen) set("VICTORY_VI_FRAMEGEN", "1");
             // Advanced Tweaks: the player's values over the preset they start from (Custom.cs).
             if (m.Custom) ApplyCustom(e);
             if (OutputHeight == 720)
@@ -1938,22 +2138,180 @@ namespace VIctoryLauncher
                 if (s == null) { e.Remove("VICTORY_RENDER_SCALE"); e.Remove("VICTORY_OWN_UPSCALER"); }
                 else { set("VICTORY_RENDER_SCALE", s); set("VICTORY_OWN_UPSCALER", "1"); }
             }
+            // DLSS Frame Generation or FSR 3 (Hardware.cs): over the preset's upscaler, so after its scale is known.
+            VendorFrameGen(e);
             set("VICTORY_VRAM_RESERVE", reserveBox.Checked ? "max" : "0");
-            if (cpuBox.Checked)
-            {
-                // Half the logical cores for the copy and refresh helpers (2-12), the write watch asked early.
-                set("VICTORY_WIDE_THREADS", Math.Max(2, Math.Min(12, Environment.ProcessorCount / 2)).ToString());
-                set("VICTORY_ASK_EARLY", "2");
-            }
+            // The copy and refresh helpers by the PC's logical cores, for everyone: three quarters, at least 4 left to
+            // the title's own threads, 2 to 24 (12 -> 8, 16 -> 12, 20 -> 15, 24 -> 18, 32 -> 24). Half of them, at most
+            // 12, until 0.3.37: on the author's 24 (Ultra 9 275HX, Beefy PC mode, driving the boat) 18 in place of 12
+            // gave 24.2 FPS in place of 23.4 and the slowest tenth of frames 23.6 in place of 19.3 (runs w18, drv1).
+            // The refreshes on several threads were 20 ms a frame on an i7-12700 with 10 (VI-MTG9-WHY9).
+            set("VICTORY_WIDE_THREADS", WideThreads(Environment.ProcessorCount).ToString());
+            // More CPU cores: the write watch asked early, by a thread of its own.
+            if (cpuBox.Checked) set("VICTORY_ASK_EARLY", "2");
             // (Anti-stretch, VICTORY_RELAY=1 + VICTORY_CARD_STEPS=0, is off for everyone: on edupode's RTX 5070 Ti it
             // turned the whole picture cyan and dark without bringing faces back, and an RTX 4070 player ran at
             // 2-3 FPS with it, 27/11/2026. The box is hidden; a saved quality=1 is ignored.)
             if (facesBox.Checked) set("VICTORY_TEXTURE_NO_WAIT", "0");
             if (loadingBox.Checked) set("VICTORY_BAKE_NO_WAIT", "1");
             // The F3 panel's "FRAME GEN" line: the driver's frame generation runs outside the emulator.
-            set("VICTORY_PANEL_FRAMEGEN", !smoothBox.Checked ? "OFF" : rtxFrameGen ? "SMOOTH MOTION" : NvSmoothHere ? "NVSMOOTH30" : OwnFrameGen ? "VI 2X" : "OFF");
+            set("VICTORY_PANEL_FRAMEGEN", !smoothBox.Checked ? "OFF" : rtxFrameGen ? "SMOOTH MOTION" : NvSmoothHere ? "NVSMOOTH30"
+                : e.ContainsKey("VICTORY_FRAMEGEN") ? "DLSS FG" : e.ContainsKey("VICTORY_FSR_FRAMEGEN") ? "FSR 3" : OwnFrameGen ? "VI 2X" : "OFF");
+            // The game ends with this code to be started again by the launcher (crates\victory-gpu\src\host\menu.rs,
+            // restart); the first start of a new victory.exe plays 10 seconds (as VIctory-NVIDIA has it since c1cbdc9) and asks for it (it would stay near 14 FPS).
+            set("VICTORY_RESTART_EXIT", RestartExitCode.ToString());
+            var mark = WarmupMark;
+            if (mark != null && !File.Exists(mark)) { set("VICTORY_WARMUP_RESTART", "10"); set("VICTORY_WARMUP_MARK", mark); }
+            // The F1 menu (crates\victory-gpu\src\host\menu.rs): the launcher's choices as it shows them (it does not
+            // change them there: the Play page does), then the switches a player changed in it.
+            if (!e.ContainsKey("VICTORY_MENU_DLSS")) set("VICTORY_MENU_DLSS", "off");
+            if (!e.ContainsKey("VICTORY_MENU_FRAMEGEN")) set("VICTORY_MENU_FRAMEGEN", "0");
+            if (!e.ContainsKey("VICTORY_MENU_FG_TYPE")) set("VICTORY_MENU_FG_TYPE", "auto");
+            set("VICTORY_MENU_FPS", e.ContainsKey("VICTORY_FPS_MAX") ? e["VICTORY_FPS_MAX"] : "1000");
+            set("VICTORY_MENU_CONSOLE", "series-s");
+            if (!e.ContainsKey("VICTORY_FPS_LINE")) set("VICTORY_FPS_LINE", "1");
+            if (!e.ContainsKey("VICTORY_PANEL")) set("VICTORY_PANEL", "0");
+            ApplyMenuFile(e);
             ApplyTestEnv(e);
             return e;
+        }
+
+        // The switches changed in the game's F1 menu, over the preset's: every VICTORY_ line of
+        // %LOCALAPPDATA%\victory\victory-settings.txt but MFG Unlocker's and the folders. F1's DLSS, frame
+        // generation and frame rate cap (VICTORY_MENU_...) are made into the switches they stand for, as
+        // `victory play` does (play.rs, settings): ignored until 0.3.36, they were F1's "it did not save"
+        // (Kpnc, 0.3.29-0.3.31). An empty value unsets it; "RESET ALL" in F1 deletes the file. Logged once.
+        string menuFileLogged;
+        // The switches the last read of the F1 menu's file set (the session log marks them "F1").
+        volatile HashSet<string> menuKeys = new HashSet<string>();
+        void ApplyMenuFile(Dictionary<string, string> e)
+        {
+            try
+            {
+                var file = Path.Combine(VictoryHome, "victory-settings.txt");
+                if (!File.Exists(file)) return;
+                var applied = new List<string>();
+                var overrides = new List<string>();
+                var keys = new HashSet<string>();
+                var menu = new Dictionary<string, string>();
+                foreach (var raw in File.ReadAllLines(file))
+                {
+                    var line = raw.Trim();
+                    if (line.Length == 0 || line.StartsWith("#")) continue;
+                    var i = line.IndexOf('=');
+                    if (i <= 0) continue;
+                    var k = line.Substring(0, i).Trim();
+                    var v = line.Substring(i + 1).Trim();
+                    if (k.StartsWith("VICTORY_MENU_")) { menu[k] = v; continue; }
+                    if (!k.StartsWith("VICTORY_") || k == "VICTORY_MFG_UNLOCKER"
+                        || k == "VICTORY_GAME_DIR" || k == "VICTORY_DATA_DIR" || k == "VICTORY_CACHE_DIR") continue;
+                    string before;
+                    bool had = e.TryGetValue(k, out before);
+                    // F1 wins over the launcher: said where it changes what the launcher chose.
+                    if (had && before != v) overrides.Add(k + ": " + L("launcher", "launcher", "lanceur") + " " + before + " → F1 " + (v.Length == 0 ? L("(unset)", "(apagado)", "(retiré)") : v));
+                    if (v.Length == 0) e.Remove(k); else e[k] = v;
+                    applied.Add(k + "=" + v);
+                    keys.Add(k);
+                }
+                MenuChoices(e, menu, applied, overrides, keys);
+                menuKeys = keys;
+                // Said again whenever what F1 changes is not what was said last (not only once per launcher).
+                var said = string.Join(" ", applied.ToArray()) + "|" + string.Join(";", overrides.ToArray());
+                if (applied.Count > 0 && said != menuFileLogged)
+                {
+                    menuFileLogged = said;
+                    Log(L("Settings from the game's F1 menu: ", "Definicoes do menu F1 do jogo: ", "Réglages du menu F1 du jeu : ") + string.Join(" ", applied.ToArray()));
+                    if (overrides.Count > 0)
+                        Log(L("F1 changes over the launcher's choices (F1 wins; RESET ALL in F1 gives them back): ", "O F1 muda escolhas do launcher (o F1 ganha; RESET ALL no F1 repoe-as): ", "F1 change des choix du lanceur (F1 l'emporte ; RESET ALL dans F1 les rend) : ") + string.Join("; ", overrides.ToArray()));
+                }
+            }
+            catch (Exception) { }
+        }
+
+        // F1's choices of DLSS, frame generation and frame rate cap, as the switches they stand for. DLSS needs
+        // NVIDIA's files (fetched at PLAY with DLSS Frame Generation on the Play page); DLAA is played as quality
+        // (DlssModeFor: the title stops at +0x2219650 with it). Frame generation needs DLSS.
+        void MenuChoices(Dictionary<string, string> e, Dictionary<string, string> menu, List<string> applied, List<string> overrides, HashSet<string> keys)
+        {
+            string v, before;
+            Action<string, string> said = (k, now) => {
+                applied.Add(k + "=" + now);
+                keys.Add(k);
+            };
+            if (menu.TryGetValue("VICTORY_MENU_DLSS", out v) && (!e.TryGetValue("VICTORY_MENU_DLSS", out before) || before != v))
+            {
+                if (v == "off")
+                {
+                    foreach (var k in new[] { "VICTORY_DLSS", "VICTORY_DLSS_MODE", "VICTORY_FRAMEGEN", "VICTORY_FSR_FRAMEGEN", "VICTORY_FRAMEGEN_X" }) e.Remove(k);
+                    e["VICTORY_MENU_DLSS"] = "off"; e["VICTORY_MENU_FRAMEGEN"] = "0";
+                    said("VICTORY_DLSS", "off");
+                }
+                else if ((v == "quality" || v == "balanced" || v == "performance" || v == "ultraperformance" || v == "dlaa") && anyRtx && !UseAmdEngine && HasStreamline)
+                {
+                    var mode = v == "dlaa" ? "quality" : v;
+                    e.Remove("VICTORY_RENDER_SCALE"); e.Remove("VICTORY_OWN_UPSCALER");
+                    e["VICTORY_DLSS"] = "1"; e["VICTORY_DLSS_MODE"] = mode; e["VICTORY_STREAMLINE_DIR"] = StreamlineDir;
+                    e["VICTORY_MENU_DLSS"] = mode;
+                    overrides.Add("DLSS: " + L("launcher", "launcher", "lanceur") + " " + (before ?? "off") + " → F1 " + mode);
+                    said("VICTORY_DLSS_MODE", mode);
+                }
+                else Log(L("F1 asked for DLSS, which needs an RTX card and NVIDIA's files: turn on DLSS Frame Generation on the Play page once, so they are fetched.",
+                           "O F1 pediu DLSS, que precisa de uma placa RTX e dos ficheiros da NVIDIA: liga uma vez o DLSS Frame Generation na pagina Jogar, para serem descarregados.",
+                           "F1 a demandé le DLSS, qui a besoin d'une carte RTX et des fichiers de NVIDIA : active une fois DLSS Frame Generation sur la page Jouer, pour qu'ils soient téléchargés."));
+            }
+            int x;
+            if (menu.TryGetValue("VICTORY_MENU_FRAMEGEN", out v) && int.TryParse(v, out x) && (!e.TryGetValue("VICTORY_MENU_FRAMEGEN", out before) || before != v))
+            {
+                if (x == 0)
+                {
+                    foreach (var k in new[] { "VICTORY_FRAMEGEN", "VICTORY_FSR_FRAMEGEN", "VICTORY_FRAMEGEN_X" }) e.Remove(k);
+                    e["VICTORY_MENU_FRAMEGEN"] = "0";
+                    said("VICTORY_FRAMEGEN", "off");
+                }
+                else if (x >= 2 && x <= 6 && e.ContainsKey("VICTORY_DLSS"))
+                {
+                    e["VICTORY_FRAMEGEN"] = "1"; e["VICTORY_FRAMEGEN_X"] = x.ToString(); e["VICTORY_TEXTURE_ROOM_PERCENT"] = "80";
+                    e["VICTORY_MENU_FRAMEGEN"] = x.ToString();
+                    if (!e.ContainsKey("VICTORY_MENU_FG_TYPE") || e["VICTORY_MENU_FG_TYPE"] == "auto") e["VICTORY_MENU_FG_TYPE"] = "dlss";
+                    said("VICTORY_FRAMEGEN_X", x.ToString());
+                }
+                else if (x >= 2) Log(L("F1 asked for frame generation, which needs DLSS on.", "O F1 pediu geracao de frames, que precisa do DLSS ligado.", "F1 a demandé la génération d'images, qui a besoin du DLSS."));
+            }
+            if (menu.TryGetValue("VICTORY_MENU_FPS", out v) && int.TryParse(v, out x) && x >= 1 && x <= 1000 && (!e.TryGetValue("VICTORY_MENU_FPS", out before) || before != v))
+            {
+                if (x >= 1000) e.Remove("VICTORY_FPS_MAX"); else e["VICTORY_FPS_MAX"] = x.ToString();
+                e["VICTORY_MENU_FPS"] = x.ToString();
+                said("VICTORY_FPS_MAX", x >= 1000 ? "none" : x.ToString());
+            }
+        }
+
+        internal static int WideThreads(int logical) { return Math.Max(2, Math.Min(24, Math.Min(logical * 3 / 4, logical - 4))); }
+
+        const int RestartExitCode = 75;
+
+        // %LOCALAPPDATA%\victory\warmed\launcher-<the exe's SHA-256, 16 digits>: this victory.exe had its warm-up start.
+        // (`victory play` keeps its own marks there, by another hash.) null: the exe could not be read.
+        string warmupFor, warmupMark;
+        string WarmupMark
+        {
+            get
+            {
+                var exe = VictoryExe;
+                if (exe == null) return null;
+                try
+                {
+                    var stamp = exe + "|" + File.GetLastWriteTimeUtc(exe).Ticks + "|" + new FileInfo(exe).Length;
+                    if (stamp == warmupFor) return warmupMark;
+                    string hex;
+                    using (var sha = System.Security.Cryptography.SHA256.Create())
+                    using (var f = File.OpenRead(exe))
+                        hex = BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant().Substring(0, 16);
+                    warmupMark = Path.Combine(VictoryHome, "warmed", "launcher-" + hex);
+                    warmupFor = stamp;
+                    return warmupMark;
+                }
+                catch (Exception) { return null; }
+            }
         }
 
         // Test switches, for trying an engine change before a release: %LOCALAPPDATA%\VIctory\test-env.txt, one
@@ -1986,9 +2344,24 @@ namespace VIctoryLauncher
             // The window is closing (its tools were just stopped): nothing new starts. The callers catch this.
             if (ClosingNow()) throw new InvalidOperationException(L("The launcher is closing.", "O launcher esta a fechar.", "Le lanceur se ferme."));
             var psi = new ProcessStartInfo(VictoryExe, args) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, WorkingDirectory = UseAmdEngine ? AmdEngineDir : root };
-            foreach (var kv in Environment2()) psi.EnvironmentVariables[kv.Key] = kv.Value;
+            var env = Environment2();
+            foreach (var kv in env) psi.EnvironmentVariables[kv.Key] = kv.Value;
             Directory.CreateDirectory(Path.GetDirectoryName(logFile));
             var writer = new StreamWriter(logFile, true, new UTF8Encoding(false)) { AutoFlush = true };
+            // The settings the game really starts with, and where each came from: the launcher (its page and
+            // preset) or the F1 menu over it. The page, F1 and this list then always tell the same story.
+            if (args.StartsWith("run "))
+            {
+                var f1 = menuKeys;
+                try
+                {
+                    writer.WriteLine("# " + ExeLine());
+                    writer.WriteLine("# effective settings (" + (UseAmdEngine ? "AMD engine" : "engine " + ReadSetting("engine")) + "; [F1] = changed in the game's F1 menu, over the launcher):");
+                    foreach (var kv in env.Where(kv => kv.Key.StartsWith("VICTORY_")).OrderBy(kv => kv.Key, StringComparer.Ordinal))
+                        writer.WriteLine("#   " + kv.Key + "=" + kv.Value + (f1.Contains(kv.Key) ? "   [F1]" : ""));
+                }
+                catch (Exception) { }
+            }
             var p = new Process { StartInfo = psi, EnableRaisingEvents = true };
             DataReceivedEventHandler sink = (s, e) => {
                 if (e.Data == null) return;
@@ -2061,6 +2434,11 @@ namespace VIctoryLauncher
                 MessageBox.Show(this, exeProblem, "Julia's Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
+            // An incomplete copy of the game: asked every time, the player may still try.
+            var incomplete = dumpWarning;
+            if (incomplete != null && MessageBox.Show(this, incomplete + L("\r\n\r\nPlay anyway?", "\r\n\r\nJogar mesmo assim?", "\r\n\r\nJouer quand même ?"),
+                    "Julia's Launcher", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                return;
             // What is missing (virtual memory, power, Resizable BAR...): asked once per launcher session.
             var missing = Missing();
             if (missing.Count > 0 && !warnedThisSession)
@@ -2093,29 +2471,86 @@ namespace VIctoryLauncher
             Busy(true);
             var game = GameExe;
             bool warmFirst = warmBox.Checked;
+            bool frameGenOn = smoothBox.Checked;
             new Thread(() => {
                 try
                 {
+                    // DLSS Frame Generation or FSR 3 picked: NVIDIA's, AMD's or MFG Unlocker's files, where missing.
+                    FetchFrameGenFiles(log, frameGenOn);
                     if (warmFirst) WarmWithBar(log);
                     if (ClosingNow()) return;
                     var started = DateTime.Now;
-                    var p = Start("run \"" + game + "\" --console series-s --execute", log);
-                    gameProc = p; gameHadWindow = false; windowGone = null; Anim.GameRunning = true;
-                    WatchStart(log, p);
-                    // From here the game's own state keeps PLAY off (RUNNING), not the launcher's task,
-                    // so a game that ends badly never leaves PLAY waiting.
-                    Busy(false);
-                    p.WaitForExit();
-                    // NVSmooth30's version.dll is there for the game only (tools must not load it).
-                    RemoveNvSmooth();
-                    int code = 0;
-                    try { code = p.ExitCode; } catch (Exception) { }
+                    Process p;
+                    int code;
+                    // The game may end asking to be started again (RestartExitCode): the first start of a new
+                    // victory.exe, warmed up (WarmupMark), or a restart from its F1 menu. At most three times.
+                    for (int round = 0; ; round++)
+                    {
+                        p = Start("run \"" + game + "\" --console series-s --execute", log);
+                        gameProc = p; gameHadWindow = false; windowGone = null; Anim.GameRunning = true;
+                        WatchStart(log, p);
+                        // From here the game's own state keeps PLAY off (RUNNING), not the launcher's task,
+                        // so a game that ends badly never leaves PLAY waiting.
+                        Busy(false);
+                        p.WaitForExit();
+                        // NVSmooth30's version.dll is there for the game only (tools must not load it).
+                        RemoveNvSmooth();
+                        code = 0;
+                        try { code = p.ExitCode; } catch (Exception) { }
+                        if (code != RestartExitCode || round >= 3 || gameProc != p || ClosingNow()) break;
+                        Log(L("The game asked to start again (the first start of this version, warmed up, or the F1 menu): starting it again.",
+                              "O jogo pediu para arrancar de novo (o primeiro arranque desta versao, ja aquecido, ou o menu F1): a arrancar outra vez.",
+                              "Le jeu a demandé à redémarrer (le premier lancement de cette version, réchauffé, ou le menu F1) : il redémarre."));
+                        Busy(true);
+                        try { Invoke(new Action(ApplyFrameGen)); } catch (Exception) { }
+                        Thread.Sleep(1500);
+                    }
+                    if (code == RestartExitCode) code = 0;
+                    // Closed by the player (the window's X, Alt+F4): no error, whatever the code (1 when the title's
+                    // DLLs do not let go in time). Not a failed warm-up, not a reason to try another engine.
+                    bool playerClosed = code != 0 && ClosedByPlayer(log);
+                    // A warm-up start (the first of a new victory.exe) that failed at once is not asked for again:
+                    // without its mark every later start was a warm-up too, with its notice and restart, and ended the
+                    // same way (0.3.21: an RX 7600 nine times in a row in the first frame, 0x80070057, while the same
+                    // PC played 17 minutes on 0.3.19 without one). The next start is an ordinary one.
+                    if (code != 0 && !playerClosed && (DateTime.Now - started).TotalMinutes < 2)
+                    {
+                        try
+                        {
+                            var warm = WarmupMark;
+                            if (warm != null && !File.Exists(warm))
+                            {
+                                Directory.CreateDirectory(Path.GetDirectoryName(warm));
+                                File.WriteAllText(warm, "the warm-up start of this victory.exe failed at once: not asked for again\r\n");
+                                Log(L("The first start of this version failed during its warm-up: the next start skips the warm-up.",
+                                      "O primeiro arranque desta versao falhou durante o aquecimento: o proximo arranque salta o aquecimento.",
+                                      "Le premier lancement de cette version a échoué pendant le réchauffage : le prochain lancement le saute."));
+                            }
+                        }
+                        catch (Exception) { }
+                    }
                     SendSessionLog(log, code, started, DateTime.Now);
+                    // This game's FPS for the players' averages (sent with the hardware report, when sharing is on).
+                    KeepFps(log, started, DateTime.Now);
                     if (gameProc != p) return; // closed from the launcher (Close game, or PLAY again)
                     gameProc = null;
-                    if (code != 0)
+                    bool outOfMemory = code != 0 && !playerClosed && RanOutOfMemory(log);
+                    if (outOfMemory)
+                        Log(L("The game closed because the PC ran out of memory (RAM plus virtual memory). Close other apps, let Windows manage virtual memory on a drive with 40 GB free (Setup), restart the PC, or pick Modest PC or Ultra Low.",
+                              "O jogo fechou porque o PC ficou sem memoria (RAM mais memoria virtual). Fecha outras apps, deixa o Windows gerir a memoria virtual num disco com 40 GB livres (Preparar), reinicia o PC, ou escolhe PC modesto ou Ultra baixo.",
+                              "Le jeu s'est fermé car le PC n'avait plus de mémoire (RAM et mémoire virtuelle). Ferme d'autres applis, laisse Windows gérer la mémoire virtuelle sur un disque avec 40 Go libres (Installation), redémarre le PC, ou choisis PC modeste ou Ultra bas."));
+                    else if (code != 0 && !playerClosed)
                         Log(string.Format(L("The game ended with an error (code {0}). Log: {1}", "O jogo terminou com um erro (codigo {0}). Log: {1}"), code, log));
-                    EngineFallback(code != 0 && (DateTime.Now - started).TotalMinutes < 3);
+                    // The game's package without its own DLLs (VIctory says which in the log): the player has to copy
+                    // them, and no engine runs it, so it does not count against this one (VI-F2TB-8822, 28/11/2026: a
+                    // missing amd_fidelityfx_loader_xbox.dll showed as "code 1" and moved an RX 6500 XT to Belobug's engine).
+                    var absentDlls = code != 0 && !playerClosed ? MissingDllsInLog(log) : null;
+                    if (absentDlls != null)
+                        Log(string.Format(L("The game's folder is missing its own files: {0}. Copy them from the complete game package next to the game's .exe ({1}), then press PLAY again.",
+                            "Faltam ficheiros do proprio jogo na pasta: {0}. Copia-os do pacote completo do jogo para junto do .exe do jogo ({1}) e carrega em JOGAR outra vez.",
+                            "Il manque des fichiers du jeu lui-même dans son dossier : {0}. Copie-les depuis le paquet complet du jeu à côté du .exe du jeu ({1}), puis appuie de nouveau sur JOUER."),
+                            string.Join(", ", absentDlls), Path.GetDirectoryName(game)));
+                    EngineFallback(absentDlls == null && code != 0 && !playerClosed && !outOfMemory && (DateTime.Now - started).TotalMinutes < 3);
                     if (ClosingNow()) return;
                     Log(L("Game closed. Preparing this session's pipelines for the next one...", "Jogo fechado. A preparar as pipelines desta sessao para a proxima..."));
                     var w = Start("warm --used", log);
@@ -2241,6 +2676,7 @@ namespace VIctoryLauncher
                         case "quality": qualityBox.Checked = false; break;
                         case "faces": facesBox.Checked = v == "1"; break;
                         case "loading": loadingBox.Checked = v == "1"; break;
+                        case "lighter": lighterBox.Checked = v == "1"; break;
                         case "fights": fightsBox.Checked = v == "1"; break;
                         case "warm": warmBox.Checked = v == "1"; break;
                         case "cpu": cpuBox.Checked = v == "1"; break;
@@ -2258,10 +2694,10 @@ namespace VIctoryLauncher
                 Directory.CreateDirectory(Path.GetDirectoryName(settingsFile));
                 Func<CheckBox, string> b = c => c.Checked ? "1" : "0";
                 var mine = new[] {
-                    "lang=" + (Pt ? "pt" : Fr ? "fr" : "en"), "cache=" + cacheDir, "data=" + dataDir,
+                    "lang=" + Lang, "cache=" + cacheDir, "data=" + dataDir,
                     "game=" + gameBox.Text.Trim(), "exe=" + (exeChoice ?? ""), "mode=" + modeIndex,
                     "panel=" + b(panelBox), "borderless=" + b(borderlessBox), "fps60=" + b(fps60Box), "reserve=" + b(reserveBox),
-                    "smooth=" + b(smoothBox), "quality=" + b(qualityBox), "faces=" + b(facesBox), "loading=" + b(loadingBox), "fights=" + b(fightsBox), "warm=" + b(warmBox), "cpu=" + b(cpuBox), "output=" + (outputBox == null ? 0 : outputBox.SelectedIndex),
+                    "smooth=" + b(smoothBox), "quality=" + b(qualityBox), "faces=" + b(facesBox), "loading=" + b(loadingBox), "lighter=" + b(lighterBox), "fights=" + b(fightsBox), "warm=" + b(warmBox), "cpu=" + b(cpuBox), "output=" + (outputBox == null ? 0 : outputBox.SelectedIndex),
                 };
                 // The other keys (shaders=, engine=, custom=, source=...) are kept: this used to drop them.
                 var keys = new HashSet<string>(mine.Select(l => l.Substring(0, l.IndexOf('=') + 1)));
