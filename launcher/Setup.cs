@@ -594,6 +594,27 @@ namespace VIctoryLauncher
                 Auto = false,
             });
             steps.Add(new Step {
+                Title = L("Lossless Scaling with the game", "Lossless Scaling com o jogo", "Lossless Scaling avec le jeu"),
+                Why = L("Only if you own Lossless Scaling (Steam): PLAY starts it too, and its frame generation (up to 20X, any card) runs over the game's window. Turn it on there with its hotkey (Ctrl+Alt+S). Nothing of it is copied: it is yours.",
+                        "So se tiveres o Lossless Scaling (Steam): o JOGAR abre-o tambem, e a geracao de frames dele (ate 20X, qualquer placa) corre por cima da janela do jogo. Liga-a la com o atalho (Ctrl+Alt+S). Nada dele e copiado: e teu.",
+                        "Seulement si tu as Lossless Scaling (Steam) : JOUER le lance aussi, et sa génération d'images (jusqu'à 20X, toute carte) tourne sur la fenêtre du jeu. Active-la avec son raccourci (Ctrl+Alt+S). Rien n'en est copié : il est à toi."),
+                FixText = L("Turn on", "Ligar", "Activer"),
+                Check = () => LosslessExe() == null ? -1 : ReadSetting("lossless_start") == "1" ? 1 : 0,
+                Applies = () => LosslessExe() != null,
+                Fix = () => { WriteSetting("lossless_start", "1"); Log(L("Lossless Scaling starts with the game.", "O Lossless Scaling abre com o jogo.", "Lossless Scaling se lance avec le jeu.")); return true; },
+                Auto = false,
+            });
+            steps.Add(new Step {
+                Title = L("Graphics driver up to date", "Driver grafico atualizado", "Pilote graphique à jour"),
+                Why = L("An old driver lacks what the game's shaders need and stops or stutters more. This opens the card maker's download page (NVIDIA, AMD or Intel).",
+                        "Um driver antigo nao tem o que os shaders do jogo precisam e para ou engasga mais. Isto abre a pagina de download do fabricante (NVIDIA, AMD ou Intel).",
+                        "Un vieux pilote n'a pas ce dont les shaders du jeu ont besoin et plante ou saccade plus. Ceci ouvre la page de téléchargement du fabricant (NVIDIA, AMD ou Intel)."),
+                FixText = L("Download", "Transferir", "Télécharger"),
+                Check = () => { var d = GraphicsDriver(); return d == null ? -1 : d.Old ? 0 : 1; },
+                Fix = () => { OpenDriverPage(); return false; },
+                Auto = false,
+            });
+            steps.Add(new Step {
                 Title = "Resizable BAR",
                 Why = L("Lets the CPU write straight into all of the video memory (faster copies). It is switched on in the PC's BIOS/UEFI: the guide shows how.",
                         "Deixa o processador escrever diretamente em toda a VRAM (copias mais rapidas). Liga-se na BIOS/UEFI do PC: o guia mostra como."),
@@ -1065,15 +1086,24 @@ namespace VIctoryLauncher
                 Path.Combine(home, "Downloads"), Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
                 Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), Path.Combine(home, "Games"),
             };
+            // External disks too: a USB drive often answers as removable, and players keep the 150 GB dump there.
             foreach (var d in DriveInfo.GetDrives())
-                if (d.DriveType == DriveType.Fixed && d.IsReady) { places.Add(d.RootDirectory.FullName); places.Add(Path.Combine(d.RootDirectory.FullName, "Games")); }
+                if ((d.DriveType == DriveType.Fixed || d.DriveType == DriveType.Removable) && d.IsReady) { places.Add(d.RootDirectory.FullName); places.Add(Path.Combine(d.RootDirectory.FullName, "Games")); }
             Progress(L("Looking for game_scarlett*.exe...", "A procurar o game_scarlett*.exe..."), 0.3f);
             // A complete dump first (the game's files beside the executable), anywhere in these places; a lone
             // executable only when no complete dump is found (a player's Downloads held the .exe among other files).
             string loose = null;
+            // Windows' search index first: it knows every indexed folder at any depth, in under a second.
+            foreach (var exe in IndexedGameExes())
+            {
+                var dir = Path.GetDirectoryName(exe);
+                if (MissingDumpFiles(dir).Length == 0) return UseGameFolder(dir);
+                if (loose == null) loose = exe;
+            }
             foreach (var place in places.Distinct())
             {
-                var found = Search(place, 4, ref loose);
+                // Five folders down: "E:\Jogos\Torrents\GTA VI\GTA6.Xbox...\" was past the four of before.
+                var found = Search(place, 5, ref loose);
                 if (found != null) return UseGameFolder(Path.GetDirectoryName(found));
             }
             if (loose != null)
@@ -1084,6 +1114,33 @@ namespace VIctoryLauncher
             }
             Log(L("The game was not found: choose its folder with Browse on the Play page.", "O jogo nao foi encontrado: escolhe a pasta com Procurar na pagina Jogar."));
             return false;
+        }
+
+        // game_scarlett*.exe wherever Windows' search index has it (Windows Search, the indexer's own query; an
+        // indexer that is off or a folder it does not index answers nothing, and the folders are searched).
+        static List<string> IndexedGameExes()
+        {
+            var found = new List<string>();
+            try
+            {
+                using (var c = new System.Data.OleDb.OleDbConnection("Provider=Search.CollatorDSO;Extended Properties='Application=Windows';"))
+                {
+                    c.Open();
+                    // System.ItemUrl ("file:C:/Users/..."): the display path is translated ("C:\Utilizadores\...") and is no folder.
+                    using (var q = new System.Data.OleDb.OleDbCommand("SELECT TOP 20 System.ItemUrl FROM SYSTEMINDEX WHERE System.FileName LIKE 'game_scarlett%.exe'", c))
+                    using (var r = q.ExecuteReader())
+                        while (r.Read())
+                        {
+                            var url = r.GetValue(0) as string;
+                            if (url == null || !url.StartsWith("file:", StringComparison.OrdinalIgnoreCase)) continue;
+                            var path = url.Substring(5).Replace('/', Path.DirectorySeparatorChar);
+                            if (!string.IsNullOrEmpty(path) && File.Exists(path)) found.Add(path);
+                        }
+                }
+            }
+            catch (Exception) { }
+            // game_scarlett_master.exe first.
+            return found.OrderBy(p => Path.GetFileName(p).Equals("game_scarlett_master.exe", StringComparison.OrdinalIgnoreCase) ? 0 : 1).ToList();
         }
 
         bool UseGameFolder(string dir)
@@ -1170,7 +1227,9 @@ namespace VIctoryLauncher
                 foreach (var sub in Directory.EnumerateDirectories(dir))
                 {
                     var name = Path.GetFileName(sub);
-                    if (name.StartsWith("$") || name.Equals("Windows", StringComparison.OrdinalIgnoreCase) || name.StartsWith("Program", StringComparison.OrdinalIgnoreCase) || name.Equals("AppData", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (name.StartsWith("$") || name.StartsWith(".") || name.Equals("Windows", StringComparison.OrdinalIgnoreCase) || name.StartsWith("Program", StringComparison.OrdinalIgnoreCase)
+                        || name.Equals("AppData", StringComparison.OrdinalIgnoreCase) || name.Equals("node_modules", StringComparison.OrdinalIgnoreCase)
+                        || name.Equals("System Volume Information", StringComparison.OrdinalIgnoreCase) || name.Equals("Recovery", StringComparison.OrdinalIgnoreCase)) continue;
                     var r = Search(sub, depth - 1, ref loose);
                     if (r != null) return r;
                 }
@@ -1261,6 +1320,121 @@ namespace VIctoryLauncher
                   "A memoria virtual nao ficou definida. A mao: tecla Windows > 'Definicoes avancadas do sistema' > Desempenho: Definicoes > Avancadas > Memoria virtual: Alterar > marca 'Gerir automaticamente o tamanho do ficheiro de paginacao para todas as unidades' > OK e reinicia."));
             try { Process.Start("SystemPropertiesPerformance.exe"); } catch (Exception) { }
             return false;
+        }
+
+        // ---------------------------------------------------------------- Lossless Scaling
+        // The player's own Lossless Scaling (THS's, sold on Steam, app 993090): found in Steam's libraries and started
+        // beside the game when they asked for it. Its frame generation works on any window; nothing of it is part of
+        // this launcher (its licence lets nobody pass it on, and lsfg-vk's v2 code is CC BY-NC-ND).
+        static string losslessExe;
+
+        static string LosslessExe()
+        {
+            if (losslessExe != null) return losslessExe.Length > 0 ? losslessExe : null;
+            losslessExe = "";
+            try
+            {
+                var steam = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string;
+                if (string.IsNullOrEmpty(steam)) return null;
+                var libraries = new List<string> { steam.Replace('/', Path.DirectorySeparatorChar) };
+                var vdf = Path.Combine(libraries[0], "steamapps", "libraryfolders.vdf");
+                if (File.Exists(vdf))
+                    foreach (Match m in Regex.Matches(File.ReadAllText(vdf), @"""path""\s+""([^""]+)"""))
+                        libraries.Add(m.Groups[1].Value.Replace("\\\\", "\\"));
+                foreach (var lib in libraries.Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    var exe = Path.Combine(lib, "steamapps", "common", "Lossless Scaling", "LosslessScaling.exe");
+                    if (File.Exists(exe)) return losslessExe = exe;
+                }
+            }
+            catch (Exception) { }
+            return null;
+        }
+
+        void StartLosslessScaling()
+        {
+            if (ReadSetting("lossless_start") != "1") return;
+            var exe = LosslessExe();
+            if (exe == null || Process.GetProcessesByName("LosslessScaling").Length > 0) return;
+            try
+            {
+                Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe) });
+                Log(L("Lossless Scaling started: in the game, turn its frame generation on with its hotkey (Ctrl+Alt+S by default).",
+                      "Lossless Scaling aberto: no jogo, liga a geracao de frames com o atalho dele (Ctrl+Alt+S por defeito).",
+                      "Lossless Scaling lancé : dans le jeu, active sa génération d'images avec son raccourci (Ctrl+Alt+S par défaut)."));
+            }
+            catch (Exception) { }
+        }
+
+        // ---------------------------------------------------------------- graphics driver
+        // The driver of the card the game runs on, as Windows has it (any maker; nvidia-smi gives only NVIDIA's,
+        // and AMD's reports had none). Old: older than four months, or an NVIDIA driver below 620 (the game's
+        // shader model and the D3D12 runtime it asks for; reports ran 582-621).
+        internal class DriverInfo { public string Card, Version, Maker; public DateTime Date; public bool Old; }
+
+        static DriverInfo driverInfo;
+
+        DriverInfo GraphicsDriver()
+        {
+            if (driverInfo != null) return driverInfo;
+            try
+            {
+                DriverInfo best = null;
+                using (var s = new System.Management.ManagementObjectSearcher("SELECT Name, DriverVersion, DriverDate, AdapterRAM FROM Win32_VideoController"))
+                    foreach (System.Management.ManagementObject o in s.Get())
+                    {
+                        var name = (o["Name"] as string) ?? "";
+                        var maker = Regex.IsMatch(name, "NVIDIA|GeForce|RTX|GTX", RegexOptions.IgnoreCase) ? "nvidia"
+                            : Regex.IsMatch(name, "AMD|Radeon", RegexOptions.IgnoreCase) ? "amd"
+                            : Regex.IsMatch(name, "Intel", RegexOptions.IgnoreCase) ? "intel" : null;
+                        if (maker == null) continue;
+                        var date = o["DriverDate"] as string;
+                        var d = new DriverInfo { Card = name, Maker = maker, Version = (o["DriverVersion"] as string) ?? "" };
+                        if (!string.IsNullOrEmpty(date)) d.Date = System.Management.ManagementDateTimeConverter.ToDateTime(date);
+                        // The game's card: NVIDIA or AMD before an integrated Intel one.
+                        if (best == null || (best.Maker == "intel" && maker != "intel")) best = d;
+                    }
+                if (best == null) return null;
+                double nv;
+                bool oldNvidia = best.Maker == "nvidia" && double.TryParse(driverVersion, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out nv) && nv < 620;
+                best.Old = oldNvidia || (best.Date != DateTime.MinValue && (DateTime.Now - best.Date).TotalDays > 120);
+                return driverInfo = best;
+            }
+            catch (Exception) { return null; }
+        }
+
+        void OpenDriverPage()
+        {
+            var d = GraphicsDriver();
+            var page = d != null && d.Maker == "amd" ? "https://www.amd.com/en/support/download/drivers.html"
+                : d != null && d.Maker == "intel" ? "https://www.intel.com/content/www/us/en/support/detect.html"
+                : "https://www.nvidia.com/en-us/drivers/";
+            try { Process.Start(new ProcessStartInfo(page) { UseShellExecute = true }); } catch (Exception) { }
+        }
+
+        // At the start: an old driver is said once per driver (a "later" is kept until the driver changes).
+        void AskDriverUpdate()
+        {
+            new Thread(() => {
+                var d = GraphicsDriver();
+                if (d == null || !d.Old) return;
+                var key = d.Card + "|" + d.Version;
+                if (ReadSetting("driver_asked") == key) return;
+                for (int i = 0; i < 120 && !IsHandleCreated; i++) Thread.Sleep(250);
+                if (!IsHandleCreated || IsDisposed) return;
+                var when = d.Date == DateTime.MinValue ? "" : d.Date.ToString("yyyy-MM-dd");
+                var ask = string.Format(L("Your graphics driver ({0}, {1}) is old: the game stops and stutters more with it.\n\nOpen the download page of the newest driver?",
+                                          "O teu driver grafico ({0}, {1}) esta desatualizado: o jogo para e engasga mais com ele.\n\nAbrir a pagina de download do driver mais recente?",
+                                          "Ton pilote graphique ({0}, {1}) est ancien : le jeu plante et saccade plus avec lui.\n\nOuvrir la page de téléchargement du pilote le plus récent ?"),
+                                        driverVersion.Length > 0 && d.Maker == "nvidia" ? driverVersion : d.Version, when);
+                try
+                {
+                    var yes = (bool)Invoke(new Func<bool>(() => MessageBox.Show(this, ask, L("Graphics driver", "Driver grafico", "Pilote graphique"), MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes));
+                    WriteSetting("driver_asked", key);
+                    if (yes) OpenDriverPage();
+                }
+                catch (Exception) { }
+            }) { IsBackground = true }.Start();
         }
 
         // Resizable BAR at the launcher's start: what Windows can do of it, done by itself. The BIOS side cannot be

@@ -1916,6 +1916,7 @@ namespace VIctoryLauncher
             FillFgBox();
             rebar = rebarBios;
             AutoRebarProfile();
+            AskDriverUpdate();
             if (!FrameGenAvailable) smoothBox.Checked = false;
             // Integrated graphics, once: the lightest options whatever an earlier launcher saved (it had read the
             // memory as unknown and turned on Crowds and fights and frame generation).
@@ -2450,6 +2451,7 @@ namespace VIctoryLauncher
             }
             if (!ClearOtherPreparations()) return;
             SaveSettings();
+            StartLosslessScaling();
             var state = State();
             if (state == GameState.Running)
             {
