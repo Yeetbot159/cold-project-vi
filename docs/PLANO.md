@@ -87,7 +87,7 @@ portátil (Ultra Low, 480 s, últimos 150 s no mundo):
 |---|---|---|
 | **Ultra baixo a 0,8 fps** medianos no mundo | 85 jogos, 34 jogadores (Beefy 13,7, PC modesto 8,6) | **Resolvido (0.3.28, presets modernizados abaixo)**: medido 7,3 → 28,7 fps no RTX 5070 Ti portátil |
 | **"O motor desistiu" (código 1)** sem razão | 54 jogos, 18 jogadores (11 numa RX 7900 XT) | **Explicado (0.3.29):** fechar a janela (X, Alt+F4) suspende o jogo e, se as DLLs do jogo não largam em 5 s, o processo acaba com código 1; a linha "window closed" era INFO e não ia para as logs. Agora é WARN, o launcher chama-lhe "fechado pelo jogador" (e já não troca de motor por isso), e o `report-stats.py` também |
-| `fail-fast 0xC0000409` | 14 jogos (portáteis RTX 4050/3070) | ver a pilha nos relatórios |
+| `fail-fast 0xC0000409` | 14 jogos (portáteis RTX 4050/3070) | **Explicado (0.3.31):** o PC ficou sem memória (RAM + memória virtual): `memory allocation of N bytes failed`, 18 jogos, todos em PCs de 15-24 GB, 1,4-7,6 min depois de arrancar. Em PCs de 24 GB ou menos o launcher pede agora 32 GB de margem ao JOGAR (avisa antes), diz "o PC ficou sem memória" com o que fazer, não troca de motor por isso, e os relatórios contam-no à parte |
 | `device removed` | 39 jogos, 19 jogadores (RX 6750/6800 XT, portáteis RTX) | cruzar driver, preset e minuto; o DRED leve já existe |
 | Stop em `+0x2224517` (componente do jogo) | 19 jogos, 2 jogadores (RTX 3060 Ti) | provável jogo incompleto: o aviso da 0.3.26 deve mostrá-lo |
 | Pipelines pendentes que bloqueiam frames | Marvisak #3607 limita a 500 ms por pipeline | **Já está no motor** (`wait_once`: um orçamento por pipeline em toda a sessão) |

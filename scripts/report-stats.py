@@ -122,6 +122,10 @@ def read(path, row):
         r["cause"] = "closed by the player"
     elif r["incomplete"]:
         r["cause"] = "incomplete game"
+    elif re.search(r"memory allocation of \d+ bytes failed|LLVM ERROR: out of memory", log[-8000:]):
+        # Windows had nothing more to promise (RAM plus virtual memory): the engine aborts (fail-fast
+        # 0xC0000409). 18 games in 0.3.25's reports, all on 15-24 GB PCs.
+        r["cause"] = "out of memory (RAM + virtual memory)"
     elif re.search(r"0x887A0005|DEVICE_REMOVED|device removed", log, re.I) or code == "-2005270523":
         r["cause"] = "device removed"
     elif re.search(r"0x8007000E|did not close \(0x8007000E", log) or "E_OUTOFMEMORY" in log:

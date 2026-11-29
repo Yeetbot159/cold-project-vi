@@ -267,7 +267,7 @@ namespace VIctoryLauncher
             sb.AppendLine(GameFolderListing(folder, false));
             if (dumpWarning != null) sb.AppendLine("Incomplete game: " + dumpWarning);
             sb.Append(ProblemMarks(log));
-            sb.AppendLine(string.Format("Played: {0:0.0} min   Ended: {1}", (ended - started).TotalMinutes, code == 0 ? "normally (code 0)" : ClosedByPlayer(log) ? "closed by the player (code " + code + ")" : "with an error (code " + code + ")"));
+            sb.AppendLine(string.Format("Played: {0:0.0} min   Ended: {1}", (ended - started).TotalMinutes, code == 0 ? "normally (code 0)" : ClosedByPlayer(log) ? "closed by the player (code " + code + ")" : RanOutOfMemory(log) ? "out of memory, RAM plus virtual memory (code " + code + ")" : "with an error (code " + code + ")"));
             return Scrub(sb.ToString()) + "\r\nOptions:\r\n" + Scrub(options);
         }
     }

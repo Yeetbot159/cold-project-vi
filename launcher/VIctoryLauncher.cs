@@ -2460,7 +2460,12 @@ namespace VIctoryLauncher
                     KeepFps(log, started, DateTime.Now);
                     if (gameProc != p) return; // closed from the launcher (Close game, or PLAY again)
                     gameProc = null;
-                    if (code != 0 && !playerClosed)
+                    bool outOfMemory = code != 0 && !playerClosed && RanOutOfMemory(log);
+                    if (outOfMemory)
+                        Log(L("The game closed because the PC ran out of memory (RAM plus virtual memory). Close other apps, let Windows manage virtual memory on a drive with 40 GB free (Setup), restart the PC, or pick Modest PC or Ultra Low.",
+                              "O jogo fechou porque o PC ficou sem memoria (RAM mais memoria virtual). Fecha outras apps, deixa o Windows gerir a memoria virtual num disco com 40 GB livres (Preparar), reinicia o PC, ou escolhe PC modesto ou Ultra baixo.",
+                              "Le jeu s'est fermé car le PC n'avait plus de mémoire (RAM et mémoire virtuelle). Ferme d'autres applis, laisse Windows gérer la mémoire virtuelle sur un disque avec 40 Go libres (Installation), redémarre le PC, ou choisis PC modeste ou Ultra bas."));
+                    else if (code != 0 && !playerClosed)
                         Log(string.Format(L("The game ended with an error (code {0}). Log: {1}", "O jogo terminou com um erro (codigo {0}). Log: {1}"), code, log));
                     // The game's package without its own DLLs (VIctory says which in the log): the player has to copy
                     // them, and no engine runs it, so it does not count against this one (VI-F2TB-8822, 28/11/2026: a
@@ -2471,7 +2476,7 @@ namespace VIctoryLauncher
                             "Faltam ficheiros do proprio jogo na pasta: {0}. Copia-os do pacote completo do jogo para junto do .exe do jogo ({1}) e carrega em JOGAR outra vez.",
                             "Il manque des fichiers du jeu lui-même dans son dossier : {0}. Copie-les depuis le paquet complet du jeu à côté du .exe du jeu ({1}), puis appuie de nouveau sur JOUER."),
                             string.Join(", ", absentDlls), Path.GetDirectoryName(game)));
-                    EngineFallback(absentDlls == null && code != 0 && !playerClosed && (DateTime.Now - started).TotalMinutes < 3);
+                    EngineFallback(absentDlls == null && code != 0 && !playerClosed && !outOfMemory && (DateTime.Now - started).TotalMinutes < 3);
                     if (ClosingNow()) return;
                     Log(L("Game closed. Preparing this session's pipelines for the next one...", "Jogo fechado. A preparar as pipelines desta sessao para a proxima..."));
                     var w = Start("warm --used", log);
