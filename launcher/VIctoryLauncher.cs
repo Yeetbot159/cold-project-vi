@@ -38,6 +38,8 @@ namespace VIctoryLauncher
             if (args.Contains("--pagefile")) return LauncherForm.SetManagedPagefile() ? 0 : 1;
             // The Setup page's "Resizable BAR in the NVIDIA driver", run as administrator (the driver asks for it).
             if (args.Contains("--rebar-profile")) return SmoothMotion.SetRebar(true) == null ? 0 : 1;
+            // 0: Resizable BAR is on in victory.exe's NVIDIA driver profile; 1: not (or no NVIDIA driver).
+            if (args.Contains("--rebar-status")) return SmoothMotion.RebarSet() ? 0 : 1;
             // AMD Fluid Motion Frames through ADLX, in a process of its own (AmdFluidMotion.cs).
             if (args.Contains("--afmf")) return AmdFluidMotion.Child(args);
             // After an update: the launcher it replaced ends first (it still holds the one-launcher lock).
@@ -1913,6 +1915,7 @@ namespace VIctoryLauncher
             DetectCards();
             FillFgBox();
             rebar = rebarBios;
+            AutoRebarProfile();
             if (!FrameGenAvailable) smoothBox.Checked = false;
             // Integrated graphics, once: the lightest options whatever an earlier launcher saved (it had read the
             // memory as unknown and turned on Crowds and fights and frame generation).

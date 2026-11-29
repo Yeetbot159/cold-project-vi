@@ -1263,6 +1263,37 @@ namespace VIctoryLauncher
             return false;
         }
 
+        // Resizable BAR at the launcher's start: what Windows can do of it, done by itself. The BIOS side cannot be
+        // switched from Windows (the guide in Setup says how); NVIDIA's driver uses it only for the programs in its
+        // list, and that list is ours to change: victory.exe is put in it when the BIOS has it on. The driver keeps
+        // that setting for administrators on some PCs: then the player is asked once, and a "no" is kept.
+        void AutoRebarProfile()
+        {
+            if (!hasNvidia || !rebarBios || ReadSetting("rebar_auto") == "no") return;
+            new Thread(() => {
+                try
+                {
+                    if (SmoothMotion.RebarSet()) return;
+                    var err = SmoothMotion.SetRebar(true);
+                    if (err != null && err.Contains("-137"))
+                    {
+                        // The question needs the window: the hardware is read before it is shown.
+                        for (int i = 0; i < 120 && !IsHandleCreated; i++) Thread.Sleep(250);
+                        if (!IsHandleCreated || IsDisposed) return;
+                        var ask = L("Resizable BAR is on in this PC's BIOS, but NVIDIA's driver does not use it for VIctory yet.\n\nTurn it on for the game? Windows asks for administrator rights once.",
+                                    "O Resizable BAR esta ligado na BIOS deste PC, mas o driver da NVIDIA ainda nao o usa no VIctory.\n\nLigar para o jogo? O Windows pede permissoes de administrador uma vez.",
+                                    "Le Resizable BAR est activé dans le BIOS de ce PC, mais le pilote NVIDIA ne l'utilise pas encore pour VIctory.\n\nL'activer pour le jeu ? Windows demande les droits administrateur une fois.");
+                        var yes = (bool)Invoke(new Func<bool>(() => MessageBox.Show(this, ask, "Resizable BAR", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes));
+                        if (!yes) { WriteSetting("rebar_auto", "no"); Log(L("Resizable BAR in the driver: left off (Setup turns it on).", "Resizable BAR no driver: deixado desligado (o Preparar liga-o).", "Resizable BAR dans le pilote : laissé coupé (Préparer l'active).")); return; }
+                        err = Elevated(Application.ExecutablePath, "--rebar-profile") && SmoothMotion.RebarSet() ? null : L("Windows did not give administrator rights, or the driver refused it.", "O Windows nao deu permissoes de administrador, ou o driver recusou.", "Windows n'a pas donné les droits administrateur, ou le pilote a refusé.");
+                        if (err != null) WriteSetting("rebar_auto", "no");
+                    }
+                    Log(err == null ? L("Resizable BAR turned on in victory.exe's NVIDIA driver profile.", "Resizable BAR ligado no perfil do driver NVIDIA do victory.exe.", "Resizable BAR activé dans le profil du pilote NVIDIA de victory.exe.") : "rBAR: " + err);
+                }
+                catch (Exception) { }
+            }) { IsBackground = true }.Start();
+        }
+
         // Runs a program with administrator rights (the UAC prompt) and waits; false if refused or failed.
         bool Elevated(string file, string args)
         {
