@@ -18,6 +18,9 @@ namespace VIctoryLauncher
         public bool Guards, LevelsOnDemand;
         // The game's own quality settings (VIctory-Hydra's switches, victory_loader::engine): "0" leaves the game's.
         public string Shadows = "0", Lod = "0", Cull = "0", Volumetric = "0";
+        // Shader hashes whose pipelines are left out (VICTORY_LEAVE_OUT): free text, so it is not part of a
+        // profile code, which holds only the values this page offers.
+        public string LeaveOut = "";
 
         // What each value may be (the page's choices); a code with anything else is refused.
         public static readonly string[] Scales = { "1.0", "0.75", "0.6666667", "0.5", "0.4" };
@@ -32,6 +35,20 @@ namespace VIctoryLauncher
         public static readonly string[] Volumetrics = { "0", "1" };           // the game's, 128 px
 
         public CustomProfile Copy() { return (CustomProfile)MemberwiseClone(); }
+
+        /// The 16-digit shader hashes in `text`, comma separated: what the engine accepts, and nothing else.
+        public static string Hashes(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return "";
+            var keep = new List<string>();
+            foreach (var word in text.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var h = word.Trim().ToLowerInvariant();
+                if (h.Length == 16 && h.All(c => "0123456789abcdef".IndexOf(c) >= 0) && !keep.Contains(h)) keep.Add(h);
+            }
+            return string.Join(",", keep.ToArray());
+        }
+
 
         public string Text()
         {
@@ -114,7 +131,7 @@ namespace VIctoryLauncher
         CustomProfile custom = new CustomProfile();
         ComboBox cScale, cTex, cBuf, cRipe, cStage, cFps, cShadows, cLod, cCull, cVol;
         CheckBox cGuards, cLevels;
-        TextBox pasteBox, codeBox;
+        TextBox pasteBox, codeBox, cLeaveOut;
         bool fillingCustom;
 
         string CustomTag()
@@ -129,9 +146,10 @@ namespace VIctoryLauncher
             string why;
             var p = CustomProfile.FromText(ReadSetting("custom"), out why);
             if (p != null) custom = p;
+            custom.LeaveOut = CustomProfile.Hashes(ReadSetting("leaveout"));
         }
 
-        void SaveCustom() { WriteSetting("custom", custom.Text()); }
+        void SaveCustom() { WriteSetting("custom", custom.Text()); WriteSetting("leaveout", custom.LeaveOut ?? ""); }
 
         // The player's values over the preset's (Environment2 calls it last).
         void ApplyCustom(Dictionary<string, string> e)
@@ -146,6 +164,9 @@ namespace VIctoryLauncher
             if (p.Fps == 60) e["VICTORY_FPS_MAX"] = "60"; else e.Remove("VICTORY_FPS_MAX");
             if (p.Guards) { e.Remove("VICTORY_PRESSURE_FREE_MB"); e.Remove("VICTORY_PRESSURE_CLEAR_MB"); e.Remove("VICTORY_TEXTURE_RAM_GUARD"); }
             e["VICTORY_LEVELS_ON_DEMAND"] = p.LevelsOnDemand ? "1" : "0";
+            // What the log named as left out: 16 hex digits each, comma separated, as the engine reads it.
+            var leave = CustomProfile.Hashes(p.LeaveOut);
+            if (leave.Length == 0) e.Remove("VICTORY_LEAVE_OUT"); else e["VICTORY_LEAVE_OUT"] = leave;
             if (p.CardBuffersMb <= 768) e.Remove("VICTORY_WINDOWS_BAR_MB");
             GameQuality(e, p.Shadows, p.Lod, p.Cull, p.Volumetric);
         }
@@ -220,6 +241,22 @@ namespace VIctoryLauncher
             cLevels.CheckedChanged += (s, e) => ReadCustomFromPage();
             page.Controls.Add(cGuards); page.Controls.Add(cLevels);
             y += 72 + 18;
+
+            // The escape hatch for a shader the driver will not compile: the log names it, the player pastes it.
+            var leaveCard = new RoundCard { Location = new Point(X, y), Width = W };
+            leaveCard.Controls.Add(Kit.Text(L("Leave out a shader's pipelines", "Deixar de fora as pipelines de um shader", "Écarter les pipelines d'un shader"),
+                Theme.UiBold(9.5f), Theme.Text, Theme.Card, 20, 12, W - 40));
+            var leaveNote = Kit.Text(L("Only when a log line says a pipeline was left out or a shader would not compile: paste the 16-digit hash it names, commas between several. The game runs without those pipelines instead of not at all.",
+                "So quando uma linha do log diz que uma pipeline ficou de fora ou que um shader nao compila: cola o hash de 16 digitos que ela nomeia, virgulas entre varios. O jogo corre sem essas pipelines em vez de nao correr.",
+                "Seulement quand une ligne du journal dit qu'un pipeline a été écarté ou qu'un shader ne compile pas : colle le hash à 16 chiffres qu'elle nomme, des virgules entre plusieurs. Le jeu tourne sans ces pipelines au lieu de pas du tout."),
+                Theme.Ui(9f), Theme.Dim, Theme.Card, 20, 34, W - 40);
+            leaveCard.Controls.Add(leaveNote);
+            cLeaveOut = new TextBox { ForeColor = Theme.Text, Font = Theme.Mono(9.5f), Text = custom.LeaveOut };
+            Kit.Field(leaveCard, cLeaveOut, 20, 34 + leaveNote.Height + 10, W - 40);
+            cLeaveOut.TextChanged += (s2, e2) => ReadCustomFromPage();
+            leaveCard.Height = 34 + leaveNote.Height + 10 + 34 + 12;
+            page.Controls.Add(leaveCard);
+            y += leaveCard.Height + 18;
 
             // The actions: play with these, back, and the presets to start from.
             var useText = L("Play with these (Custom)", "Jogar com estes (Personalizado)", "Jouer avec ceux-ci (Personnalisé)");
@@ -307,6 +344,7 @@ namespace VIctoryLauncher
             cLod.SelectedIndex = Math.Max(0, Array.IndexOf(CustomProfile.Lods, custom.Lod));
             cCull.SelectedIndex = Math.Max(0, Array.IndexOf(CustomProfile.Culls, custom.Cull));
             cVol.SelectedIndex = Math.Max(0, Array.IndexOf(CustomProfile.Volumetrics, custom.Volumetric));
+            if (cLeaveOut != null) cLeaveOut.Text = custom.LeaveOut ?? "";
             codeBox.Text = custom.Code();
             fillingCustom = false;
         }
@@ -326,6 +364,8 @@ namespace VIctoryLauncher
             custom.Lod = CustomProfile.Lods[Math.Max(0, cLod.SelectedIndex)];
             custom.Cull = CustomProfile.Culls[Math.Max(0, cCull.SelectedIndex)];
             custom.Volumetric = CustomProfile.Volumetrics[Math.Max(0, cVol.SelectedIndex)];
+            custom.LeaveOut = CustomProfile.Hashes(cLeaveOut == null ? custom.LeaveOut : cLeaveOut.Text);
+            if (cLeaveOut != null && cLeaveOut.Text != custom.LeaveOut) cLeaveOut.Text = custom.LeaveOut;
             codeBox.Text = custom.Code();
             SaveCustom();
             Refresh2();
