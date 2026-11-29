@@ -1,7 +1,8 @@
-// Julia's Launcher: a standard log of each game, sent when the game closes, for players who said yes.
-// Asked once, apart from hardware sharing (which never sends logs): launcher.ini's share_logs=1 or 0, and
-// share_logs_v=2 once the answer was given to the text that says the project's team reads the logs too (a yes
-// given to the earlier text, "only edupode", is asked again and sends nothing until then).
+// Julia's Launcher: a standard log of each game, sent when the game closes. On unless the player turned it off
+// (edupode, 29/11/2026: every player's logs, to find what breaks on PCs we do not have): launcher.ini's
+// share_logs=0 is off, and stays so, also a no given to an earlier text. Once, before a game, a window says it is
+// on, what is sent and why (share_logs_v=3 once seen); turning it off there or on Hardware & ID first says why it
+// helps, and "Turn off anyway" can be pressed after 5 seconds. Apart from hardware sharing (which never sends logs).
 // The package is small and the same every time: a summary (hardware, preset, options, how long the game ran,
 // how it ended) and the last part of the session's log, the user name taken out of every path. It goes to
 // the same private report box as "Send errors" (POST /v1/report, kind "session"), read by edupode and the
@@ -23,25 +24,30 @@ namespace VIctoryLauncher
     {
         const int SessionTail = 256 * 1024;
 
-        const string LogsConsent = "2";
+        const string LogsConsent = "3";
 
-        bool SessionLogsOn { get { return ReadSetting("share_logs") == "1" && ReadSetting("share_logs_v") == LogsConsent; } }
+        // On unless the player turned them off.
+        bool SessionLogsOn { get { return ReadSetting("share_logs") != "0"; } }
 
-        // Once, before a game: what is sent and when, yes or no. Asked of everyone who has not answered yet.
+        static Form LogsWindow(string title, int height, Icon icon)
+        {
+            return new Form { Text = title, ClientSize = new Size(660, height), BackColor = Theme.Back, ForeColor = Theme.Text,
+                Font = Theme.Ui(9.75f), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, Icon = icon };
+        }
+
+        // Once, before a game: the logs are on, what is sent and why; keep them on or turn them off.
         void AskSessionLogs()
         {
-            var answer = ReadSetting("share_logs");
-            if (answer == "0" || (answer == "1" && ReadSetting("share_logs_v") == LogsConsent)) return;
-            var f = new Form { Text = L("Game logs", "Logs do jogo", "Logs du jeu"), ClientSize = new Size(660, 470), BackColor = Theme.Back, ForeColor = Theme.Text,
-                Font = Theme.Ui(9.75f), StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, Icon = Icon };
-            f.Controls.Add(new Heading(L("New: send a log of each game?", "Novo: enviar uma log de cada jogo?", "Nouveau : envoyer un log de chaque partie ?")) { Location = new Point(20, 16), Width = 620 });
+            if (ReadSetting("share_logs") == "0" || ReadSetting("share_logs_v") == LogsConsent) return;
+            var f = LogsWindow(L("Game logs", "Logs do jogo", "Logs du jeu"), 470, Icon);
+            f.Controls.Add(new Heading(L("Game logs are on: they make the game better for everyone", "As logs do jogo estao ligadas: tornam o jogo melhor para todos", "Les logs du jeu sont activés : ils rendent le jeu meilleur pour tous")) { Location = new Point(20, 16), Width = 620 });
             var text = new Label { Location = new Point(20, 50), Size = new Size(620, 340), ForeColor = Theme.Text, BackColor = Theme.Back };
             text.Text = string.Join("\r\n", Pt ? new[] {
-                "Quando o jogo fecha, o Julia's Launcher pode enviar ao edupode uma log padrao dessa sessao.",
+                "Quando o jogo fecha, o Julia's Launcher envia ao edupode uma log padrao dessa sessao.",
                 "",
                 "PORQUE AJUDA",
                 "   As logs mostram onde o jogo fica lento, que shaders falham e porque fecha, em PCs que nao",
-                "   temos. E assim que as proximas otimizacoes sao escolhidas.",
+                "   temos. E assim que as proximas otimizacoes sao escolhidas, para todos os jogadores.",
                 "",
                 "O QUE E ENVIADO, CADA VEZ QUE O JOGO FECHA",
                 "   Um resumo (placa grafica, processador, RAM, Windows, predefinicao e opcoes, quanto tempo",
@@ -52,13 +58,13 @@ namespace VIctoryLauncher
                 "NUNCA E ENVIADO",
                 "   Os teus ficheiros, os teus saves, o teu IP.",
                 "",
-                "Podes mudar quando quiseres em Hardware e ID.",
+                "Podes desligar aqui ou quando quiseres em Hardware e ID.",
             } : Fr ? new[] {
-                "Quand le jeu se ferme, Julia's Launcher peut envoyer à edupode un log standard de la partie.",
+                "Quand le jeu se ferme, Julia's Launcher envoie à edupode un log standard de la partie.",
                 "",
                 "POURQUOI ÇA AIDE",
                 "   Les logs montrent où le jeu ralentit, quels shaders échouent et pourquoi il se ferme, sur des PC",
-                "   que nous n'avons pas. C'est ainsi que les prochaines optimisations sont choisies.",
+                "   que nous n'avons pas. C'est ainsi que les prochaines optimisations sont choisies, pour tous.",
                 "",
                 "CE QUI EST ENVOYÉ, À CHAQUE FERMETURE DU JEU",
                 "   Un résumé (carte graphique, processeur, RAM, Windows, préréglage et options, durée de la",
@@ -69,13 +75,13 @@ namespace VIctoryLauncher
                 "JAMAIS ENVOYÉ",
                 "   Tes fichiers, tes sauvegardes, ton adresse IP.",
                 "",
-                "Tu peux changer d'avis à tout moment dans Matériel et ID.",
+                "Tu peux les désactiver ici ou à tout moment dans Matériel et ID.",
             } : new[] {
-                "When the game closes, Julia's Launcher can send edupode a standard log of that game.",
+                "When the game closes, Julia's Launcher sends edupode a standard log of that game.",
                 "",
                 "WHY IT HELPS",
                 "   Logs show where the game slows down, which shaders fail and why it closes, on PCs we do not",
-                "   have. That is how the next optimizations are chosen.",
+                "   have. That is how the next optimizations are chosen, for every player.",
                 "",
                 "WHAT IS SENT, EACH TIME THE GAME CLOSES",
                 "   A summary (graphics card, processor, RAM, Windows, preset and options, how long the game ran,",
@@ -86,15 +92,62 @@ namespace VIctoryLauncher
                 "NEVER SENT",
                 "   Your files, your saves, your IP address.",
                 "",
-                "You can change it any time on Hardware & ID.",
+                "You can turn them off here, or any time on Hardware & ID.",
             });
             f.Controls.Add(text);
-            var yes = new Pill { Main = true, Text = L("Yes, send game logs", "Sim, enviar as logs", "Oui, envoyer les logs"), Location = new Point(20, 408), Size = new Size(250, 42) };
-            var no = new Pill { Text = L("No", "Nao", "Non"), Location = new Point(280, 412), Size = new Size(140, 34) };
-            yes.Click += (s, e) => { SetSessionLogs(true); f.Close(); };
-            no.Click += (s, e) => { SetSessionLogs(false); f.Close(); };
-            f.Controls.Add(yes); f.Controls.Add(no);
+            var keep = new Pill { Main = true, Text = L("Keep them on", "Manter ligadas", "Les garder"), Location = new Point(20, 408), Size = new Size(250, 42) };
+            var off = new Pill { Text = L("Turn off", "Desligar", "Désactiver"), Location = new Point(280, 412), Size = new Size(160, 34) };
+            bool answered = false;
+            keep.Click += (s, e) => { answered = true; SetSessionLogs(true); f.Close(); };
+            off.Click += (s, e) => { if (!ConfirmLogsOff(f)) return; answered = true; SetSessionLogs(false); f.Close(); };
+            // Closed with its X: seen, and on as it was.
+            f.FormClosed += (s, e) => { if (!answered) SetSessionLogs(true); };
+            f.Controls.Add(keep); f.Controls.Add(off);
             f.ShowDialog(this);
+        }
+
+        // Before the logs are turned off: why they help; "Turn off anyway" after 5 seconds. True to turn them off.
+        bool ConfirmLogsOff(IWin32Window owner)
+        {
+            const int wait = 5;
+            var f = LogsWindow(L("Turn off game logs?", "Desligar as logs do jogo?", "Désactiver les logs du jeu ?"), 300, Icon);
+            f.Controls.Add(new Heading(L("Turn off game logs?", "Desligar as logs do jogo?", "Désactiver les logs du jeu ?")) { Location = new Point(20, 16), Width = 620 });
+            f.Controls.Add(new Label { Location = new Point(20, 54), Size = new Size(620, 170), ForeColor = Theme.Text, BackColor = Theme.Back,
+                Text = string.Join("\r\n", Pt ? new[] {
+                    "As logs sao a forma de vermos o que corre mal em PCs como o teu: FPS baixos, texturas,",
+                    "engasgos, o jogo a fechar. Cada log ajuda a melhorar a gameplay para todos os jogadores,",
+                    "tambem para ti.",
+                    "",
+                    "Nao levam os teus ficheiros, saves nem IP, e o teu nome de utilizador e tirado.",
+                } : Fr ? new[] {
+                    "Les logs sont notre seul moyen de voir ce qui ne va pas sur des PC comme le tien : FPS bas,",
+                    "textures, saccades, le jeu qui se ferme. Chaque log aide à améliorer le jeu pour tous les",
+                    "joueurs, toi aussi.",
+                    "",
+                    "Ni tes fichiers, ni tes sauvegardes, ni ton IP, et ton nom d'utilisateur est retiré.",
+                } : new[] {
+                    "Logs are how we see what goes wrong on PCs like yours: low FPS, textures, stutters, the game",
+                    "closing. Each log helps make the gameplay better for every player, you too.",
+                    "",
+                    "They never carry your files, saves or IP, and your user name is taken out.",
+                }) });
+            var keep = new Pill { Main = true, Text = L("Keep them on", "Manter ligadas", "Les garder"), Location = new Point(20, 238), Size = new Size(250, 42) };
+            var off = new Pill { Location = new Point(280, 242), Size = new Size(220, 34), Enabled = false };
+            Func<int, string> offText = left => left > 0
+                ? L("Turn off anyway", "Desligar mesmo assim", "Désactiver quand même") + " (" + left + ")"
+                : L("Turn off anyway", "Desligar mesmo assim", "Désactiver quand même");
+            int remaining = wait;
+            off.Text = offText(remaining);
+            var tick = new System.Windows.Forms.Timer { Interval = 1000 };
+            tick.Tick += (s, e) => { remaining--; off.Text = offText(remaining); if (remaining <= 0) { tick.Stop(); off.Enabled = true; } };
+            bool turnOff = false;
+            keep.Click += (s, e) => f.Close();
+            off.Click += (s, e) => { turnOff = true; f.Close(); };
+            f.FormClosed += (s, e) => tick.Dispose();
+            f.Controls.Add(keep); f.Controls.Add(off);
+            tick.Start();
+            f.ShowDialog(owner);
+            return turnOff;
         }
 
         void SetSessionLogs(bool on)
@@ -180,7 +233,12 @@ namespace VIctoryLauncher
             logsBox = new OptionCard { Text = L("Send a log of each game to edupode", "Enviar uma log de cada jogo ao edupode", "Envoyer un log de chaque partie à edupode"),
                 Line = L("When the game closes: a summary and the end of its log, your user name taken out. Read by edupode and the project's team.", "Quando o jogo fecha: um resumo e o fim da log, sem o teu nome de utilizador. Lida pelo edupode e pela equipa do projeto.", "À la fermeture du jeu : un résumé et la fin du log, sans ton nom d'utilisateur. Lu par edupode et l'équipe du projet."),
                 Location = new Point(X, y), Size = new Size(W, 58), Checked = SessionLogsOn };
-            logsBox.CheckedChanged += (s, e) => { if (logsBox.Checked != SessionLogsOn) SetSessionLogs(logsBox.Checked); };
+            logsBox.CheckedChanged += (s, e) => {
+                if (logsBox.Checked == SessionLogsOn) return;
+                // Turning them off first says why they help (and back on if the player keeps them).
+                if (logsBox.Checked || ConfirmLogsOff(this)) SetSessionLogs(logsBox.Checked);
+                else logsBox.Checked = true;
+            };
             page.Controls.Add(logsBox);
             return y + 66;
         }

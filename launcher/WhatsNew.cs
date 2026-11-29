@@ -19,6 +19,10 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.35",
+            "  •  Caps Lock's light on is driving: a game opened with it on drives the boat with W at once (F still switches).",
+            "  •  Game logs are on by default: they show us what goes wrong on PCs we do not have. Turn them off on Hardware & ID.",
+            "",
             "IN 0.3.34",
             "  •  F5: tips for when something does not work (W does not drive, mouse stuck, low FPS, black textures, a frozen game).",
             "",
@@ -175,6 +179,10 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.35",
+            "  •  Com a luz do Caps Lock acesa e a conduzir: um jogo aberto com ela acesa conduz o barco com o W logo (o F continua a trocar).",
+            "  •  As logs do jogo vem ligadas: mostram-nos o que corre mal em PCs que nao temos. Desliga-se em Hardware e ID.",
+            "",
             "NA 0.3.34",
             "  •  F5: dicas para quando algo nao funciona (o W nao conduz, rato preso, FPS baixos, texturas pretas, jogo congelado).",
             "",
@@ -331,6 +339,10 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.35",
+            "  •  Voyant Verr. Maj allumé = conduite : un jeu ouvert avec lui allumé conduit le bateau avec Z/W tout de suite (F change toujours).",
+            "  •  Les logs du jeu sont activés par défaut : ils nous montrent ce qui ne va pas sur des PC que nous n'avons pas. À désactiver dans Matériel et ID.",
+            "",
             "DANS LA 0.3.34",
             "  •  F5 : des conseils quand quelque chose ne marche pas (W ne conduit pas, souris bloquée, FPS bas, textures noires, jeu figé).",
             "",

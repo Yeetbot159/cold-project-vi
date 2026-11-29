@@ -1246,7 +1246,7 @@ mod host {
     use windows_sys::Win32::System::Threading::GetCurrentProcessId;
     use windows_sys::Win32::Foundation::{POINT, RECT};
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-        GetAsyncKeyState, MAPVK_VK_TO_VSC_EX, MapVirtualKeyW,
+        GetAsyncKeyState, GetKeyState, MAPVK_VK_TO_VSC_EX, MapVirtualKeyW,
     };
     use windows_sys::Win32::UI::Input::XboxController::{
         XINPUT_GAMEPAD, XINPUT_GAMEPAD_A, XINPUT_GAMEPAD_B, XINPUT_GAMEPAD_BACK,
@@ -1569,26 +1569,39 @@ mod host {
     /// cursor put back there. F1 lets the mouse go (and takes it again);
     /// `VICTORY_MOUSE_LOOK=0` never takes it, `VICTORY_MOUSE_SENS` (0.02)
     /// is the stick per pixel.
-    /// The vehicle scheme ([`super::VEHICLE`]): F (entering or leaving a
-    /// vehicle) and Caps Lock each switch it, on their press. F also talks to
-    /// people (Y); E does that without switching, and Caps Lock puts it right.
+    /// The vehicle scheme ([`super::VEHICLE`]): Caps Lock's light on is
+    /// driving, off on foot, so a game opened with it on drives at once; F
+    /// (entering or leaving a vehicle) switches it on its press. F also talks
+    /// to people (Y); E does that without switching, and Caps Lock puts it
+    /// right. A scripted Caps Lock (the bench's) switches like F.
     fn vehicle_mode(focused: bool) {
         use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
         static HELD: [AtomicBool; 2] = [AtomicBool::new(false), AtomicBool::new(false)];
+        static FLIPPED: AtomicBool = AtomicBool::new(false);
+        let scripted = scripted();
         for (held, vk) in HELD.iter().zip([i32::from(b'F'), 0x14]) {
             // SAFETY: plain query.
-            let down = focused && unsafe { GetAsyncKeyState(vk) } < 0 || scripted().contains(&(vk as u8));
+            let real = vk != 0x14 && focused && unsafe { GetAsyncKeyState(vk) } < 0;
+            let down = real || scripted.contains(&(vk as u8));
             if down && !held.swap(true, Relaxed) {
-                let now = !super::VEHICLE.fetch_xor(true, Relaxed);
-                victory_gpu::KEYBOARD_DRIVING.store(now, Relaxed);
-                tracing::info!(vehicle = now, "keyboard scheme switched (F or Caps Lock)");
+                FLIPPED.fetch_xor(true, Relaxed);
+            } else if !down {
+                held.store(false, Relaxed);
+            }
+        }
+        // The light, as any thread reads it (checked: it follows each press).
+        // SAFETY: plain query.
+        let light = unsafe { GetKeyState(0x14) } & 1 != 0;
+        let now = light != FLIPPED.load(Relaxed);
+        if super::VEHICLE.swap(now, Relaxed) != now {
+            victory_gpu::KEYBOARD_DRIVING.store(now, Relaxed);
+            tracing::info!(vehicle = now, caps_lock_light = light, "keyboard scheme switched (F or Caps Lock)");
+            if focused {
                 // Heard, not seen: high for vehicles, low on foot.
                 std::thread::spawn(move || {
                     // SAFETY: plain call.
                     unsafe { windows_sys::Win32::System::Diagnostics::Debug::Beep(if now { 1200 } else { 500 }, 90) };
                 });
-            } else if !down {
-                held.store(false, Relaxed);
             }
         }
     }

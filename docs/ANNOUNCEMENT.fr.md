@@ -5,10 +5,11 @@
 ⚡ **Tous les préréglages mis à jour.** Deux vieux réglages freinaient les préréglages légers : les tampons du jeu gardés hors de la carte graphique, et des textures chargées en partie seulement. **Ultra bas passe de 7 à 28 FPS** sur le même PC, avec toutes les textures entières et moins de VRAM et de RAM.
 
 **Nouveau**
-⌨️ **Les touches à l'écran :** F1 menu, F2 commandes, F3 chiffres, **F4 libère la souris**, **F5 conseils si quelque chose ne marche pas** (fini le curseur et la roue bleue bloqués au milieu), et quelles touches tu as : dans le bateau du début, appuie sur **Verr. Maj** pour que Z/W conduise.
+⌨️ **Les touches à l'écran :** F1 menu, F2 commandes, F3 chiffres, **F4 libère la souris**, **F5 conseils si quelque chose ne marche pas** (fini le curseur et la roue bleue bloqués au milieu), et quelles touches tu as : **voyant Verr. Maj allumé = conduite**, donc Z/W conduit le bateau du début.
 🧠 **PC de 16 Go :** le lanceur prévient avant de jouer quand Windows ne peut pas donner au jeu assez de mémoire pour toute une partie, et le dit clairement si elle manque.
 🎯 **Marque un problème en jouant :** pavé numérique 1-9 (ou Alt + 1-9). Un **RECORDED** vert sous les FPS dit qu'il est dans le log du jeu : les rapports nous montrent les pires endroits. Les touches sont sur la page Commandes du lanceur.
 📈 Le moteur note aussi tout seul les saccades et les chutes de FPS.
+📨 **Les logs du jeu sont maintenant activés par défaut :** à la fermeture du jeu, un résumé et la fin du log (sans nom d'utilisateur, jamais tes fichiers, sauvegardes ni IP), pour voir ce qui casse sur des PC que nous n'avons pas. Tu peux les désactiver dans Matériel et ID.
 
 **Installer**
 🔄 Sur la 0.3.29 ou plus récente : rien à faire, elle s'installe toute seule en 5 minutes, jeu fermé. Sur la 0.3.28 ou plus ancienne : télécharge-la une fois (ci-dessous) ; ensuite les mises à jour reviennent toutes seules.
