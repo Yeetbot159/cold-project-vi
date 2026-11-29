@@ -1058,8 +1058,22 @@ namespace VIctoryLauncher
             var cargoBin = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cargo", "bin");
             psi.EnvironmentVariables["PATH"] = cargoBin + ";" + Environment.GetEnvironmentVariable("PATH");
             // A storage folder on another drive (Storage.cs): the build goes there, not into the source folder.
-            if (StorageRoot != null) psi.EnvironmentVariables["CARGO_TARGET_DIR"] = BuildTarget(folder);
+            // Read once, into `target`: the message saying where the build landed and the check that looks for
+            // it print and read this one value, so they cannot disagree.
+            var target = BuildTarget(folder);
+            if (StorageRoot != null) psi.EnvironmentVariables["CARGO_TARGET_DIR"] = target;
             Log(string.Format(L("Building {0}... Log: ", "A compilar {0}... Log: "), what) + log);
+            Log(L("Its output folder: ", "A pasta de saida: ") + Path.Combine(target, "diag") + (StorageRoot != null ? L("  (the storage drive)", "  (o disco de armazenamento)") : ""));
+            SayWhatIsBuilt(folder);
+            // No cargo at all is not a build that failed: it is a toolchain that is not there, and saying which
+            // of the two it is saves the player reading a log (a report of 29/11/2026).
+            if (FoundCargo() == null)
+            {
+                Log(L("No Rust toolchain: cargo is neither in %USERPROFILE%\\.cargo\\bin nor on PATH. The Setup step Rust installs it; run that, then build again.",
+                      "Sem Rust: o cargo nao esta em %USERPROFILE%\\.cargo\\bin nem no PATH. O passo Rust do Preparar instala-o; corre-o e compila outra vez."));
+                return false;
+            }
+            var started = DateTime.Now;
             using (var writer = new StreamWriter(log, false))
             {
                 Process p;
@@ -1078,14 +1092,16 @@ namespace VIctoryLauncher
                 p.OutputDataReceived += sink; p.ErrorDataReceived += sink;
                 p.BeginOutputReadLine(); p.BeginErrorReadLine();
                 p.WaitForExit();
-                Log(p.ExitCode == 0 ? what + L(": built.", ": compilado.") : L("The build failed: see ", "A compilacao falhou: ve ") + log);
+                var seconds = (int)Math.Round((DateTime.Now - started).TotalSeconds);
+                Log(p.ExitCode == 0 ? what + string.Format(L(": built in {0} s.", ": compilado em {0} s."), seconds) : L("The build failed: see ", "A compilacao falhou: ve ") + log);
                 BeginInvoke(new Action(() => { Refresh2(); ProbeGpu(); }));
+                if (p.ExitCode == 0) SayWhatWasBuilt(folder, seconds);
                 if (p.ExitCode == 0) EnsureAgility();
                 if (p.ExitCode != 0)
                 {
                     writer.Flush();
-                    TellErrors(log, 0);
-                    BeginInvoke(new Action(() => MessageBox.Show(this, L("The build failed. The reason is in the Activity box and in ", "A compilacao falhou. O motivo esta na caixa Atividade e em ") + log
+                    var why = ExplainBuildFailure(log);
+                    BeginInvoke(new Action(() => MessageBox.Show(this, why + "\r\n\r\n" + L("The whole log: ", "O log todo: ") + log
                         + L("\r\n\r\nHelp > Send errors to Discord makes a package with it.", "\r\n\r\nAjuda > Enviar erros no Discord faz um pacote com isto."), "Julia's Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning)));
                 }
                 return p.ExitCode == 0;
@@ -1189,6 +1205,110 @@ namespace VIctoryLauncher
         }
 
         // The lines of a log written since `mark` that say what went wrong (at most 8).
+        // The executables in `dir` that are not `bin`: a tree that renamed its binary, or an older build under a
+        // name the launcher also looks for. Read from the folder, so nothing here spells either name.
+        static string[] OtherExes(string dir, string bin)
+        {
+            try
+            {
+                return Directory.Exists(dir)
+                    ? Directory.GetFiles(dir, "*.exe").Where(p => !string.Equals(Path.GetFileNameWithoutExtension(p), bin, StringComparison.OrdinalIgnoreCase)).ToArray()
+                    : Array.Empty<string>();
+            }
+            catch (Exception) { return Array.Empty<string>(); }
+        }
+
+        // The binary this tree builds: `[[bin]] name`, else the package's name. A tree may rename it
+        // (a tree may rename it), and the launcher looks for either, so the page can say which one it makes.
+        static string BuiltBin(string folder)
+        {
+            try
+            {
+                var manifest = Path.Combine(folder, "apps", "victory", "Cargo.toml");
+                if (!File.Exists(manifest)) return null;
+                var text = File.ReadAllText(manifest);
+                var bin = Regex.Match(text, "(?m)^\\[\\[bin\\]\\][^\\[]*?^\\s*name\\s*=\\s*\"([^\"]+)\"");
+                if (bin.Success) return bin.Groups[1].Value;
+                var pkg = Regex.Match(text, "(?ms)^\\[package\\].*?^\\s*name\\s*=\\s*\"([^\"]+)\"");
+                return pkg.Success ? pkg.Groups[1].Value : null;
+            }
+            catch (Exception) { return null; }
+        }
+
+        // Which file this step will change, said before it starts: a folder that also holds the other name from
+        // an older build leaves its date alone, and a player watching that date would think nothing happened.
+        void SayWhatIsBuilt(string folder)
+        {
+            var bin = BuiltBin(folder);
+            if (bin == null) return;
+            Log(string.Format(L("This tree builds {0}.exe, the file PLAY runs.", "Esta arvore compila {0}.exe, o ficheiro que o JOGAR corre."), bin));
+            foreach (var other in OtherExes(Path.Combine(BuildTarget(folder), "diag"), bin))
+                Log(string.Format(L("{0} is in that folder too, from another build: it will not change, so ignore its date.",
+                                    "{0} tambem esta nessa pasta, de outro build: nao muda, por isso ignora a data dele."), Path.GetFileName(other)));
+        }
+
+        // Cargo exited well: say where the engine landed, and whose copy PLAY will actually run. A build that
+        // exits 0 with no file in its own output folder is printed with the folder it looked in rather than
+        // passed off as a compiler error (a report of 29/11/2026: the log said Finished, the page said not
+        // built).
+        void SayWhatWasBuilt(string folder, int seconds)
+        {
+            var bin = BuiltBin(folder) ?? "victory";
+            var made = Path.Combine(BuildTarget(folder), "diag", bin + ".exe");
+            if (!File.Exists(made))
+            {
+                Log(string.Format(L("Built in {0} s, but there is no {1}.exe in {2}. The tree is {3}.",
+                                    "Compilou em {0} s, mas nao ha {1}.exe em {2}. A arvore e {3}."), seconds, bin, made, folder));
+            }
+            else
+            {
+                Log(L("Built: ", "Compilado: ") + made);
+                foreach (var other in OtherExes(Path.GetDirectoryName(made), bin).Where(p => File.GetLastWriteTimeUtc(p) > File.GetLastWriteTimeUtc(made)))
+                    Log(string.Format(L("{0} in the same folder is newer and PLAY runs that one instead.", "O {0} na mesma pasta e mais recente e o JOGAR corre esse."), Path.GetFileName(other)));
+            }
+            var plays = OwnExeCandidates.FirstOrDefault(File.Exists);
+            Log(L("PLAY runs: ", "O JOGAR corre: ") + (plays ?? L("nothing yet (press PLAY or reopen the launcher)", "nada ainda (carrega em JOGAR ou reabre o launcher)")));
+        }
+
+        // Why a build failed, in the words of the box the player reads: cargo's own last lines, then the one
+        // cause that is not the code's fault and is fixed differently from a compiler error.
+        string ExplainBuildFailure(string log)
+        {
+            var tail = "";
+            try
+            {
+                var lines = File.ReadAllLines(log).Where(l => l.Trim().Length > 0).ToList();
+                foreach (var line in lines.Skip(Math.Max(0, lines.Count - 10)))
+                    Log("   " + (line.Length > 220 ? line.Substring(0, 220) + "..." : line));
+                tail = string.Join("\n", lines.Skip(Math.Max(0, lines.Count - 120)));
+            }
+            catch (Exception) { }
+            Log(L("The build failed. Log: ", "A compilacao falhou. Log: ") + log);
+            // In use: the file is open (the game, or a build still going). Named by the lock itself, or by the
+            // path it could not replace, so a Defender block on a temp folder (the same "Access is denied", a
+            // different fix) is not mistaken for it.
+            var locked = Regex.IsMatch(tail, "(?i)being used by another process|LNK1104|os error 32")
+                || Regex.IsMatch(tail, "(?i)access is denied|os error 5\\b") && Regex.IsMatch(tail, "(?i)\\.exe\\b");
+            if (locked)
+            {
+                // Not the build's fault: the engine's file is open (the game, or a build still going) and cargo
+                // cannot replace it. Closing it and building again is the whole fix.
+                Log(L("The engine's file is in use: close the game (and any build still running) and build again. Nothing about the build is wrong.",
+                      "O ficheiro do motor esta em uso: fecha o jogo (e qualquer build a correr) e compila outra vez. O build nao tem nada de errado."));
+                return L("The engine's file is in use, usually because the game is still open.\r\n\r\nClose the game and press Build again: nothing about the build is wrong.",
+                         "O ficheiro do motor esta em uso, normalmente porque o jogo ainda esta aberto.\r\n\r\nFecha o jogo e carrega em Compilar: o build nao tem nada de errado.");
+            }
+            if (Regex.IsMatch(tail, "(?i)(cannot find|could not find|not found|failed to find).{0,60}link\\.exe|link\\.exe.{0,60}(cannot find|could not find|not found)|MSB8020|v143|VCToolsInstallDir"))
+            {
+                Log(L("No C++ build tools: the linker (link.exe) is missing. Setup's Visual Studio Build Tools step installs them; then build again.",
+                      "Sem ferramentas C++: falta o linker (link.exe). O passo Visual Studio Build Tools do Preparar instala-as; depois compila outra vez."));
+                return L("The C++ build tools are missing (no link.exe).\r\n\r\nPress the Visual Studio Build Tools step in Setup, then Build again.",
+                         "Faltam as ferramentas C++ (sem link.exe).\r\n\r\nCarrega no passo Visual Studio Build Tools no Preparar e depois em Compilar.");
+            }
+            return L("The build failed: cargo's last lines are in the Activity box above, and the whole log is at the path there.",
+                     "A compilacao falhou: as ultimas linhas do cargo estao na caixa Atividade acima e o log todo no caminho la indicado.");
+        }
+
         void TellErrors(string log, long mark)
         {
             try
