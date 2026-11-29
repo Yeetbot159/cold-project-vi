@@ -67,7 +67,14 @@ included.**
   Streamline, the game's own 30 fps limit lifted (the 60 FPS box), open water without the dark blocks, PS4 and PS5 pads, the Windows 10 runtime.
 - **Frame generation on the Play page:** Automatic, NVIDIA Smooth Motion, DLSS Frame Generation (RTX 40/50; RTX 20/30 with
   [MFG Unlocker](https://github.com/dashdogy/MFG-Unlocker), someone else's MIT-licensed mod, fetched only if you pick it),
-  FSR 3 (RTX cards, it needs DLSS upscaling) or VIctory 2X. NVIDIA's and AMD's files are fetched from their own GitHub at PLAY.
+  AMD's frame generation (it reads DLSS upscaling, or AMD's own FSR upscaler on a Radeon) or VIctory 2X. NVIDIA's and AMD's
+  files are fetched from their own GitHub at PLAY, and the Setup page has a step for AMD's.
+- **AMD's FSR upscaler on a Radeon** (this branch): `VICTORY_FSR=1`, the launcher's upscaling picker or the game's F1 menu
+  makes AMD's FidelityFX upscaler (FSR Upscaling 4 on RDNA 4: `ffxQuery` reports 4.1.2) take the title's upscaling in place
+  of its own, with AMD's frame generation on top; no NVIDIA files needed. See [docs/FSR.md](docs/FSR.md).
+- **A build from source makes `victory.exe`.** A fork may rename the binary, and that name is what the system and the
+  driver see: AMD Software keeps its per-program records and FSR flags by executable name
+  (`%LOCALAPPDATA%\AMD\CN\GameReport\<exe>`, `HKCU\Software\AMD\HKIDs`), so a renamed build is a different program to it.
 - **F1 in the game:** a redesigned settings menu (sections, what each setting does); what you change there applies at the next
   PLAY. DLSS and the frame generation multiplier can now be changed in F1 even when the launcher started the game (only
   the frame generation engine and the frame cap stay the launcher's). **F3:** the stats panel, in every build.
