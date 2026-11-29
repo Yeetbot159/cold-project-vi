@@ -111,6 +111,15 @@ desenhado mal, 2 texturas, 3 FPS baixos perto de pessoas, 4 engasgos, 5 FPS baix
 7 controlos, 8 preso ou missão que falha, 9 outra coisa. O motor também anota sozinho os engasgos e as quedas de FPS,
 e os relatórios contam tudo por tipo (a página Controlos do launcher tem as teclas).
 
+**0.3.31-0.3.34: as teclas no ecrã.** Por baixo dos FPS, em cima à esquerda: F1 menu, F2 controlos, F3 números,
+F4 rato livre, F5 dicas, e que teclas tens ligadas (a pé, ou a conduzir: o jogo abre num barco com o teclado a pé,
+carrega no Caps Lock ou no F para o W conduzir). Em cima à direita, o que marca cada tecla (a última carregada a
+verde); o F2 mostra lá todos os controlos, o F5 dicas para quando algo não funciona. O painel F3 também lista as
+marcas. O F4 solta o rato e volta a prendê-lo, e acabou a rodinha azul de ocupado presa no meio do ecrã (a janela
+agora pede um cursor ao Windows). O SAVE AND RESTART NOW do F1 reinicia o jogo sozinho, também com o motor AMD.
+O launcher procura updates nos dois repositórios e avisa quando um PC de 16 GB fechou o jogo por falta de memória
+(RAM mais memória virtual).
+
 ## Progresso na escala do PortWatch VI
 
 **Cerca de 79 %** (27/11/2026: o portátil do autor, RTX 5070 Ti, e jogadores com 30 fps estáveis). A escala do PortWatch: até 50 %,

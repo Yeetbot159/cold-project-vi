@@ -135,6 +135,14 @@ drawn wrong, 2 textures, 3 low FPS near people, 4 stutter, 5 low FPS driving or 
 mission that fails, 9 anything else. The engine also notes hitches and FPS drops by itself, and the reports count it
 all by kind (the launcher's Controls page lists the keys).
 
+**0.3.31-0.3.34: the keys on screen.** Under the FPS, top left: F1 menu, F2 controls, F3 stats, F4 free mouse, F5 tips,
+and which keys you have on (on foot, or driving: the game opens in a boat with the keyboard on foot, so press Caps Lock
+or F for W to drive). Top right, what each mark key is for (the one just pressed in green); F2 lists every control
+there instead, F5 tips for when something does not work. The F3 panel lists the marks too. F4 lets the mouse go and
+takes it again, and the blue busy wheel held in the middle of the screen is gone (the window now asks Windows for a
+cursor). F1's SAVE AND RESTART NOW restarts the game itself, also with the AMD engine. The launcher checks for updates
+in both repositories and says when a 16 GB PC closed the game for lack of memory (RAM plus virtual memory).
+
 ## Progress on PortWatch VI's scale
 
 **About 79 %** (27/11/2026: the author's RTX 5070 Ti laptop, and players reporting a steady 30 fps). PortWatch's scale: up to 50 %,

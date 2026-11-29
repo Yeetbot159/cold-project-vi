@@ -113,6 +113,15 @@ chose de mal dessiné, 2 textures, 3 FPS bas près des gens, 4 saccades, 5 FPS b
 7 commandes, 8 bloqué ou mission qui échoue, 9 autre chose. Le moteur note aussi tout seul les saccades et les chutes de
 FPS, et les rapports comptent tout par type (la page Commandes du lanceur liste les touches).
 
+**0.3.31-0.3.34 : les touches à l'écran.** Sous les FPS, en haut à gauche : F1 menu, F2 commandes, F3 chiffres,
+F4 souris libre, F5 conseils, et quelles touches tu as (à pied, ou en conduite : le jeu s'ouvre dans un bateau avec
+le clavier à pied, appuie sur Verr. Maj ou F pour que Z/W conduise). En haut à droite, ce que marque chaque touche
+(la dernière en vert) ; F2 y liste toutes les commandes, F5 des conseils quand quelque chose ne marche pas. Le panneau
+F3 liste aussi les marques. F4 libère la souris et la reprend, et la roue bleue d'attente bloquée au milieu de l'écran
+a disparu (la fenêtre demande maintenant un curseur à Windows). SAVE AND RESTART NOW du F1 relance le jeu tout seul,
+aussi avec le moteur AMD. Le lanceur cherche les mises à jour dans les deux dépôts et prévient quand un PC de 16 Go a
+fermé le jeu faute de mémoire (RAM plus mémoire virtuelle).
+
 ## Progression sur l'échelle de PortWatch VI
 
 **Environ 79 %** (27/11/2026 : le portable de l'auteur, RTX 5070 Ti, et des joueurs à 30 fps stables). L'échelle de PortWatch :
