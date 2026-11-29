@@ -1621,6 +1621,18 @@ mod host {
         } else if !f1 {
             F1_HELD.store(false, Relaxed);
         }
+        // F4: the mouse let go, a free cursor for the game's menus or another window, and taken again (shown in
+        // the corner: "F4 FREE MOUSE"). Players found the cursor held in the middle with no way out.
+        static F4_HELD: AtomicBool = AtomicBool::new(false);
+        // SAFETY: plain query.
+        let f4 = focused && unsafe { GetAsyncKeyState(0x73) } < 0;
+        if f4 && !F4_HELD.swap(true, Relaxed) {
+            let taken = !TAKEN.fetch_xor(true, Relaxed);
+            victory_gpu::MOUSE_FREE.store(!taken, Relaxed);
+        } else if !f4 {
+            F4_HELD.store(false, Relaxed);
+        }
+        victory_gpu::MOUSE_FREE.store(!TAKEN.load(Relaxed), Relaxed);
         // SAFETY: plain query (Alt).
         if !focused || unsafe { GetAsyncKeyState(0x12) } < 0 {
             TAKEN.store(false, Relaxed);

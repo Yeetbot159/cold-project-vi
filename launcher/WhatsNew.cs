@@ -19,6 +19,12 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.32",
+            "  •  In the game's top left: F1 menu, F2 controls, F3 stats, F4 free mouse, and which keys you have (on foot or driving).",
+            "  •  F4 lets the mouse go (a free cursor for menus) and takes it again.",
+            "  •  F2 lists every control in the top right; otherwise that corner lists what Numpad 1-9 mark.",
+            "  •  F1's SAVE AND RESTART NOW restarts the game itself, also on the AMD engine.",
+            "",
             "IN 0.3.31",
             "  •  PCs of 24 GB of RAM or less: PLAY warns when Windows cannot promise enough memory for a whole session, not only for the start.",
             "  •  A game that ran out of memory says so, with what to do (it showed as an error code).",
@@ -163,6 +169,12 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.32",
+            "  •  No canto superior esquerdo do jogo: F1 menu, F2 controlos, F3 numeros, F4 rato livre, e que teclas tens (a pe ou a conduzir).",
+            "  •  F4 solta o rato (um cursor livre para os menus) e volta a prende-lo.",
+            "  •  F2 mostra todos os controlos no canto superior direito; senao esse canto mostra o que marca cada numero 1-9.",
+            "  •  O SAVE AND RESTART NOW do F1 reinicia o jogo sozinho, tambem no motor AMD.",
+            "",
             "NA 0.3.31",
             "  •  PCs com 24 GB de RAM ou menos: o JOGAR avisa quando o Windows nao consegue prometer memoria para uma sessao inteira, nao so para o arranque.",
             "  •  Um jogo que ficou sem memoria diz-to, com o que fazer (aparecia como um codigo de erro).",
@@ -307,6 +319,12 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.32",
+            "  •  En haut à gauche du jeu : F1 menu, F2 commandes, F3 chiffres, F4 souris libre, et quelles touches tu as (à pied ou en conduite).",
+            "  •  F4 libère la souris (un curseur libre pour les menus) et la reprend.",
+            "  •  F2 liste toutes les commandes en haut à droite ; sinon ce coin liste ce que marque chaque chiffre 1-9.",
+            "  •  SAVE AND RESTART NOW du F1 relance le jeu tout seul, aussi avec le moteur AMD.",
+            "",
             "DANS LA 0.3.31",
             "  •  PC de 24 Go de RAM ou moins : JOUER prévient quand Windows ne peut pas garantir assez de mémoire pour toute une partie, pas seulement le démarrage.",
             "  •  Une partie qui a manqué de mémoire le dit, avec quoi faire (elle apparaissait comme un code d'erreur).",

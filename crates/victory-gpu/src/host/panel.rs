@@ -30,7 +30,7 @@ const GLYPH: (u32, u32) = (5, 7);
 const CELL: (u32, u32) = (6, 9);
 /// Characters in a line, lines, and the box's rim in dots.
 const COLUMNS: u32 = 40;
-const LINES: u32 = 11;
+const LINES: u32 = 22;
 const RIM: u32 = 3;
 
 /// The texts are put into one of these in turn: the card reads the others,
@@ -258,9 +258,12 @@ fn text(c: &[f64; COUNTERS], ms: f64, worst: f64, cost: f64, host: &Host) -> Vec
         format!("RAM {:.1} GB  IN MEMORY {:.1}", gb(private), gb(working)),
         format!("VRAM {:.1}/{:.1} GB  SHARED {:.1}", gb(used), gb(budget), gb(shared)),
         format!("THIS PANEL {:.0} US A FRAME", cost),
-        // How to mark a problem in the log, or the mark just taken (`super::marks`).
+        // How to mark a problem in the log, or the mark just taken (`super::marks`), and what each key marks.
         super::marks::banner(),
     ]
+    .into_iter()
+    .chain(super::marks::list().into_iter().map(|(line, just)| if just { format!("> {line}") } else { line }))
+    .collect()
 }
 
 /// The buffers of a box that size and format.

@@ -1,4 +1,9 @@
-Julia's Launcher 0.3.31: the crashes of 16 GB PCs explained and warned about, and everything since 0.3.28: far fewer stutters, every preset brought up to date (about 4x the FPS on Ultra Low, textures that load whole), problem marks in the game, updates from both repositories.
+Julia's Launcher 0.3.32: the keys on screen (F1 menu, F2 controls, F3 stats, F4 free mouse), and everything since 0.3.28: far fewer stutters, every preset brought up to date (about 4x the FPS on Ultra Low), problem marks, the crashes of 16 GB PCs warned about, updates from both repositories.
+
+- In the game's top left, under the FPS: F1 menu, F2 controls, F3 stats, F4 free mouse, and which keys you have on (on foot, or driving: the game opens in a boat with the keyboard on foot, where W does not drive; Caps Lock or F switches).
+- F4 lets the mouse go (a free cursor for the game's menus or another window) and takes it again. The cursor was held in the middle with no way out but Alt.
+- Top right: what each mark key is for (Numpad or Alt + 1-9), the one just pressed in green; F2 shows the controls there instead. The F3 panel lists the marks too.
+- F1's SAVE AND RESTART NOW restarts the game itself, also with the AMD engine (it said to start the launcher again yourself).
 
 - Out of memory: 18 games in 0.3.25's reports (fail-fast 0xC0000409), all on 15-24 GB PCs, ended minutes in with "memory allocation of N bytes failed": Windows had no more memory to promise (RAM plus virtual memory). On PCs of 24 GB or less, PLAY now asks for 32 GB of room (24 before, enough only for the start) and warns before you play; after such an end the launcher says the PC ran out of memory and what to do, and no longer moves you to another engine for it.
 - Radeon cards: the GPU's crash notes (VICTORY_D3D12_DRED=light) go into the log, so a freeze or reset says which list and command it stopped in (20 Radeon games ended in a device reset with nothing to go on).

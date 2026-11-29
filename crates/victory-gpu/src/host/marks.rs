@@ -74,6 +74,25 @@ struct State {
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
 static KEYS_STARTED: AtomicBool = AtomicBool::new(false);
+/// F2: the controls are listed in the top right corner, in place of the marks.
+pub(super) static CONTROLS_SHOWN: AtomicBool = AtomicBool::new(false);
+
+/// The keyboard and mouse controls, as the input module lays them out (`victory-hle` gameinput.rs).
+pub(super) const CONTROLS: [&str; 13] = [
+    "CONTROLS (F2 TO CLOSE)",
+    "W A S D MOVE   MOUSE LOOK",
+    "SHIFT RUN  SPACE JUMP  C CROUCH",
+    "LEFT CLICK SHOOT  RIGHT CLICK AIM",
+    "R HIT  Q COVER  F ENTER, USE",
+    "E TALK  TAB WEAPONS  M MAP",
+    "V LOOK BACK  ESC PAUSE",
+    "ENTER OK  BACKSPACE BACK",
+    "ARROWS OR 1-4: D-PAD",
+    "CAPS LOCK: DRIVING KEYS",
+    "DRIVING: W GAS  S BRAKE  A D STEER",
+    "DRIVING: LEFT CLICK SHOOTS",
+    "PLANES: I K NOSE DOWN, UP",
+];
 
 fn ours_in_front() -> bool {
     let mut process = 0;
@@ -146,8 +165,15 @@ fn mark(s: &mut State, i: usize, now: Instant) {
 fn watch_keys() {
     let mut keys = [false; 9];
     let mut said_not_in_front = false;
+    let mut f2 = false;
     loop {
         std::thread::sleep(KEYS_EVERY);
+        // F2: the controls list, shown and hidden.
+        let f2_now = down(0x71) && ours_in_front();
+        if f2_now && !f2 {
+            CONTROLS_SHOWN.fetch_xor(true, Ordering::Relaxed);
+        }
+        f2 = f2_now;
         let alt = down(VK_MENU);
         for i in 0..9u16 {
             let pressed = down(VK_NUMPAD1 + i) || (alt && down(u16::from(b'1') + i));
@@ -252,6 +278,30 @@ pub(super) fn banner() -> String {
     }
 }
 
+/// What each key marks, short enough for the corner's list and the F3 panel.
+pub(super) const LABELS: [&str; 9] = [
+    "DRAWN WRONG, STRETCHED",
+    "BLACK OR MISSING TEXTURES",
+    "LOW FPS NEAR PEOPLE",
+    "STUTTER, FREEZE, LAG",
+    "LOW FPS DRIVING, FLYING",
+    "SOUND",
+    "KEYS, MOUSE OR PAD",
+    "STUCK, MISSION FAILS",
+    "ANYTHING ELSE",
+];
+
+/// The list of the marks: a title, then a line per key, each with whether it was just taken (shown in green).
+pub(super) fn list() -> Vec<(String, bool)> {
+    let just = {
+        let state = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        state.as_ref().and_then(|s| s.recorded).filter(|&(_, at)| at.elapsed() < RECORDED_FOR).map(|(i, _)| i)
+    };
+    let mut lines = vec![("SAW A PROBLEM? PRESS ITS NUMBER".to_owned(), false), ("(NUMPAD, OR ALT + NUMBER)".to_owned(), false)];
+    lines.extend(LABELS.iter().enumerate().map(|(i, label)| (format!("{} {label}", i + 1), just == Some(i))));
+    lines
+}
+
 /// The line under the frame rate in the top corner: how to mark a problem, or for a few seconds after a mark
 /// that it was recorded (`true`: shown in green).
 pub(super) fn corner() -> (String, bool) {
@@ -280,6 +330,20 @@ mod tests {
     fn a_hitch_is_four_times_and_at_least_150_ms() {
         assert_eq!(hitch_over(26.0), 150.0);
         assert_eq!(hitch_over(100.0), 400.0);
+    }
+
+    #[test]
+    fn the_controls_fit_the_corner() {
+        for line in CONTROLS {
+            assert!(line.len() <= 40, "{line}");
+        }
+    }
+
+    #[test]
+    fn the_list_fits_the_panel() {
+        for (line, _) in list() {
+            assert!(line.len() <= 40, "{line}");
+        }
     }
 
     #[test]

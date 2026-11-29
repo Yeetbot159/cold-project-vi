@@ -186,6 +186,9 @@ namespace VIctoryLauncher
             set("VICTORY_OUTPUT", w + "x" + h);
             set("VICTORY_WINDOW_MAX", w + "x" + h);
             set("VICTORY_KBM_GTA", "1");
+            // F1's "SAVE AND RESTART NOW": the game ends with this code and the launcher starts it again (as for
+            // this repository's engine); without it the AMD engine told players to start the launcher themselves.
+            set("VICTORY_RESTART_EXIT", RestartExitCode.ToString());
             // AMD cards run 64-lane waves natively: the wave-wide form is the console's own.
             set("VICTORY_WAVE_WIDE", "1");
             if (fps60Box.Checked && !Selected.UltraLow) set("VICTORY_FRAME_INTERVAL_MS", "16.667");

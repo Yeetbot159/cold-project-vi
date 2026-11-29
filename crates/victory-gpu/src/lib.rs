@@ -62,6 +62,8 @@ pub static SETTINGS_MENU_OPEN: std::sync::atomic::AtomicBool = std::sync::atomic
 /// The keyboard's scheme (the input module's, switched by F and Caps Lock): driving (W the throttle) or on foot.
 /// Shown under the frame rate, so a player who starts in a vehicle knows Caps Lock makes W drive.
 pub static KEYBOARD_DRIVING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The mouse is not taken by the game (F4, Alt, or not clicked in yet): a free cursor. Shown in the corner.
+pub static MOUSE_FREE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 #[cfg(windows)]
 mod indirect;
 #[cfg(windows)]
