@@ -1420,7 +1420,7 @@ mod host {
     }
 
     /// A scripted key's virtual key: a letter, a digit, or `Enter`, `Esc`,
-    /// `Tab`, `Back`, `Up`, `Down`, `Left`, `Right`.
+    /// `Tab`, `Back`, `Up`, `Down`, `Left`, `Right`, `Caps`.
     fn key_code(name: &str) -> Option<u8> {
         Some(match name.trim() {
             "Enter" => 0x0D,
@@ -1431,6 +1431,8 @@ mod host {
             "Down" => 0x28,
             "Left" => 0x25,
             "Right" => 0x27,
+            // Caps Lock: the keyboard's driving scheme (W the throttle), as a player switches it.
+            "Caps" => 0x14,
             k if k.len() == 1 && k.as_bytes()[0].is_ascii_alphanumeric() => k.as_bytes()[0].to_ascii_uppercase(),
             _ => return None,
         })
@@ -1575,9 +1577,10 @@ mod host {
         static HELD: [AtomicBool; 2] = [AtomicBool::new(false), AtomicBool::new(false)];
         for (held, vk) in HELD.iter().zip([i32::from(b'F'), 0x14]) {
             // SAFETY: plain query.
-            let down = focused && unsafe { GetAsyncKeyState(vk) } < 0;
+            let down = focused && unsafe { GetAsyncKeyState(vk) } < 0 || scripted().contains(&(vk as u8));
             if down && !held.swap(true, Relaxed) {
                 let now = !super::VEHICLE.fetch_xor(true, Relaxed);
+                victory_gpu::KEYBOARD_DRIVING.store(now, Relaxed);
                 tracing::info!(vehicle = now, "keyboard scheme switched (F or Caps Lock)");
                 // Heard, not seen: high for vehicles, low on foot.
                 std::thread::spawn(move || {

@@ -561,9 +561,16 @@ fn fps_line_on() -> &'static AtomicBool {
 fn corner_lines() -> Option<Vec<Line>> {
     let fps = fps_line()?;
     let (mark, recorded) = super::marks::corner();
+    // The keyboard's scheme: the game opens in a boat, but the keyboard starts on foot (W walks, not drives).
+    let keys = if crate::KEYBOARD_DRIVING.load(Ordering::Relaxed) {
+        "KEYS: DRIVING (CAPS LOCK: ON FOOT)"
+    } else {
+        "KEYS: ON FOOT (CAPS LOCK: DRIVING)"
+    };
     Some(vec![
         Line::plain(&fps, Tone::White, Tone::Black),
         Line::plain(&mark, if recorded { Tone::Live } else { Tone::Muted }, Tone::Black),
+        Line::plain(keys, Tone::Muted, Tone::Black),
     ])
 }
 

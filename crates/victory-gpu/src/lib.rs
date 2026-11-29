@@ -59,6 +59,9 @@ mod heap_marks;
 /// The F1 settings menu is shown (`host/menu.rs`): the title gets no keyboard meanwhile
 /// (read by the input module).
 pub static SETTINGS_MENU_OPEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The keyboard's scheme (the input module's, switched by F and Caps Lock): driving (W the throttle) or on foot.
+/// Shown under the frame rate, so a player who starts in a vehicle knows Caps Lock makes W drive.
+pub static KEYBOARD_DRIVING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 #[cfg(windows)]
 mod indirect;
 #[cfg(windows)]
