@@ -17,7 +17,7 @@ $text = ($text -replace '(?m)^\s*@everyone\s*$', '').TrimEnd()
 $footer = Join-Path $root 'docs\ANNOUNCEMENT-FOOTER.md'
 if (Test-Path $footer) { $text = $text + "`n`n" + [IO.File]::ReadAllText($footer).Trim() }
 foreach ($lang in @(@{ file = 'ANNOUNCEMENT.pt.md'; label = 'Português' }, @{ file = 'ANNOUNCEMENT.fr.md'; label = 'Français' })) {
-  if (Test-Path (Join-Path $root "docs\$($lang.file)")) { $text += "`n$($lang.label): https://github.com/$Repo/blob/$Tag/docs/$($lang.file)" }
+  if (Test-Path (Join-Path $root "docs\$($lang.file)")) { $text += "`n$($lang.label): https://github.com/$Repo/blob/$(if ($Ref) { $Ref } else { $Tag })/docs/$($lang.file)" }
 }
 if ($text.Length -gt 2000) { throw "The announcement has $($text.Length) characters; Discord takes 2000." }
 "----- the message -----"; $text; "-----------------------"
