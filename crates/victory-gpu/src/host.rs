@@ -10778,18 +10778,19 @@ impl Host {
         }
     }
 
-    /// The pacer's turn ([`crate::framegen`]): the real frame `number`, held while the one made
-    /// before it was shown, presented now; nothing if a newer frame came meanwhile.
-    pub(crate) fn show_held(&self, number: u64) {
+    /// The pacer's turn ([`crate::framegen`]), step `step` of `times` after the title's frame
+    /// `number`: before the last, the frame at (step+1)/times of the way to it; the last, the real
+    /// frame, held while those were shown. False (and nothing) if a newer frame came meanwhile.
+    pub(crate) fn show_step(&self, number: u64, step: u32, times: u32) -> bool {
         let mut presenter = self.presenter.lock().unwrap_or_else(|e| e.into_inner());
         let Some(p) = presenter.as_mut() else {
-            return;
+            return false;
         };
         let Some(g) = p.framegen.as_mut() else {
-            return;
+            return false;
         };
         if g.held != number {
-            return;
+            return false;
         }
         if g.held_list.is_none() {
             match self.new_list() {
@@ -10797,29 +10798,39 @@ impl Host {
                     list.close();
                     g.held_list = Some(list);
                 }
-                Err(_) => return,
+                Err(_) => return false,
             }
         }
+        let real = step + 1 >= times;
         // SAFETY: our swap chain and list (its last run was waited for); the frame is ours.
         unsafe {
             let index = p.swap_chain.GetCurrentBackBufferIndex();
             let Ok(back) = p.swap_chain.GetBuffer::<ID3D12Resource>(index) else {
-                return;
+                return false;
             };
-            let Some(list) = g.held_list.as_ref() else {
-                return;
+            let Some(list) = g.held_list.take() else {
+                return false;
             };
             list.reset();
-            g.record_held(&list.list, &back);
+            if real {
+                g.record_held(&list.list, &back);
+            } else if let Err(e) = g.record_step(self, &list.list, &back, (step + 1) as f32 / times as f32) {
+                tracing::warn!(error = %e, "a frame between was not generated");
+            }
             list.close();
-            self.execute_sync_internal(list);
+            self.execute_sync_internal(&list);
+            g.held_list = Some(list);
             let _ = p.swap_chain.Present(0, DXGI_PRESENT(0));
+        }
+        if !real {
+            return true;
         }
         g.held = 0;
         let shown = crate::framegen::MADE[1].fetch_add(1, Ordering::Relaxed) + 1;
         if shown.is_multiple_of(600) {
             tracing::info!(made = crate::framegen::MADE[0].load(Ordering::Relaxed), shown, "frame generation: frames made, real frames shown after them");
         }
+        true
     }
 
     /// Lets the swap chain and what presents with it go, once everything

@@ -2287,11 +2287,23 @@ namespace VIctoryLauncher
                            "F1 a demandé le DLSS, qui a besoin d'une carte RTX et des fichiers de NVIDIA : active une fois DLSS Frame Generation sur la page Jouer, pour qu'ils soient téléchargés."));
             }
             int x;
-            if (menu.TryGetValue("VICTORY_MENU_FRAMEGEN", out v) && int.TryParse(v, out x) && (!e.TryGetValue("VICTORY_MENU_FRAMEGEN", out before) || before != v))
+            // VIctory's own frame generation (VICTORY_VI_FRAMEGEN, any card, 2X to 10X): F1's FRAME GEN TYPE "vi",
+            // 7X and more (past DLSS's 6X), or frame generation asked for without DLSS. In place of DLSS's and FSR's.
+            string fgType;
+            menu.TryGetValue("VICTORY_MENU_FG_TYPE", out fgType);
+            if (menu.TryGetValue("VICTORY_MENU_FRAMEGEN", out v) && int.TryParse(v, out x) && x >= 2 && x <= 10
+                && (fgType == "vi" || x > 6 || !e.ContainsKey("VICTORY_DLSS")))
+            {
+                foreach (var k in new[] { "VICTORY_FRAMEGEN", "VICTORY_FSR_FRAMEGEN", "VICTORY_FRAMEGEN_X" }) e.Remove(k);
+                e["VICTORY_VI_FRAMEGEN"] = "1"; e["VICTORY_VI_FRAMEGEN_X"] = x.ToString();
+                e["VICTORY_MENU_FRAMEGEN"] = x.ToString(); e["VICTORY_MENU_FG_TYPE"] = "vi";
+                said("VICTORY_VI_FRAMEGEN_X", x.ToString());
+            }
+            else if (menu.TryGetValue("VICTORY_MENU_FRAMEGEN", out v) && int.TryParse(v, out x) && (!e.TryGetValue("VICTORY_MENU_FRAMEGEN", out before) || before != v))
             {
                 if (x == 0)
                 {
-                    foreach (var k in new[] { "VICTORY_FRAMEGEN", "VICTORY_FSR_FRAMEGEN", "VICTORY_FRAMEGEN_X" }) e.Remove(k);
+                    foreach (var k in new[] { "VICTORY_FRAMEGEN", "VICTORY_FSR_FRAMEGEN", "VICTORY_FRAMEGEN_X", "VICTORY_VI_FRAMEGEN", "VICTORY_VI_FRAMEGEN_X" }) e.Remove(k);
                     e["VICTORY_MENU_FRAMEGEN"] = "0";
                     said("VICTORY_FRAMEGEN", "off");
                 }

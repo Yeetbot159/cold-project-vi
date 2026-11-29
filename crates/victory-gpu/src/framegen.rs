@@ -11,9 +11,15 @@
 //!
 //! The generated frame is presented at once, in place of the newer one; the newer one is kept
 //! and presented half a frame interval later by a thread of its own ([`Pacer`], through
-//! [`crate::host::Host::show_held`]), so the title's thread never waits for it. The cost: half a
+//! [`crate::host::Host::show_step`]), so the title's thread never waits for it. The cost: half a
 //! frame of delay, a copy of the frame and two short passes on the card. It does not make more
 //! of the title's own frames; motion looks smoother.
+//!
+//! `VICTORY_VI_FRAMEGEN_X=<n>` (2 to 10, 2 by default): n-1 frames between each two of the
+//! title's, at 1/n, 2/n... of the way, shown 1/n of its frame interval apart; the first at the
+//! title's present, the rest and then the real one by the pacer. Asked for by players after
+//! other launchers' 4x and 6x (29/11/2026); no public frame generation went past 6x but a paid
+//! one. The more frames, the more of each is guessed: past 4x on 15-20 FPS the guesses show.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
@@ -27,25 +33,35 @@ use windows::core::{PCSTR, s};
 
 use crate::host::{Host, HostList, transition};
 
+/// `VICTORY_VI_FRAMEGEN_X`: frames shown for each of the title's, 2 to 10.
+pub(crate) fn times() -> u32 {
+    static TIMES: OnceLock<u32> = OnceLock::new();
+    *TIMES.get_or_init(|| {
+        std::env::var("VICTORY_VI_FRAMEGEN_X").ok().and_then(|v| v.trim().trim_end_matches(['x', 'X']).parse::<u32>().ok()).unwrap_or(2).clamp(2, 10)
+    })
+}
+
 /// `VICTORY_VI_FRAMEGEN=1`.
 pub(crate) fn on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| {
         let on = std::env::var_os("VICTORY_VI_FRAMEGEN").is_some_and(|v| v == "1");
         if on {
-            tracing::info!("frame generation on (VICTORY_VI_FRAMEGEN): a frame made between each two of the title's");
+            tracing::info!(times = times(), "frame generation on (VICTORY_VI_FRAMEGEN): frames made between each two of the title's");
         }
         on
     })
 }
 
 const SOURCE: &str = r#"
-#define RS "DescriptorTable(SRV(t0, numDescriptors=3), UAV(u0)), StaticSampler(s0, filter=FILTER_MIN_MAG_MIP_LINEAR, addressU=TEXTURE_ADDRESS_CLAMP, addressV=TEXTURE_ADDRESS_CLAMP)"
+#define RS "DescriptorTable(SRV(t0, numDescriptors=3), UAV(u0)), RootConstants(num32BitConstants=1, b0), StaticSampler(s0, filter=FILTER_MIN_MAG_MIP_LINEAR, addressU=TEXTURE_ADDRESS_CLAMP, addressV=TEXTURE_ADDRESS_CLAMP)"
 Texture2D<float4> older : register(t0);
 Texture2D<float4> newer : register(t1);
 Texture2D<float2> moved : register(t2);
 RWTexture2D<float2> motion : register(u0);
 SamplerState lin : register(s0);
+// How far from the older frame to the newer the frame drawn lies (0.5: halfway).
+cbuffer Way : register(b0) { float t; };
 
 float luma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }
 
@@ -97,17 +113,19 @@ V vs(uint id : SV_VertexID) {
     return v;
 }
 
-// The frame halfway: each pixel from both frames moved half way along the motion found.
+// The frame at `t` of the way: each pixel from both frames moved along the motion found (a point
+// at p in the newer frame was at p + motion in the older), weighted by nearness; where the two
+// disagree, the nearer frame as it is.
 [RootSignature(RS)]
 float4 halfway(V v) : SV_Target {
     uint w, h;
     newer.GetDimensions(w, h);
-    float2 d = moved.SampleLevel(lin, v.uv, 0) * 0.5 / float2(w, h);
-    float3 a = older.SampleLevel(lin, v.uv + d, 0).rgb;
-    float3 b = newer.SampleLevel(lin, v.uv - d, 0).rgb;
-    float3 n = newer.SampleLevel(lin, v.uv, 0).rgb;
+    float2 f = moved.SampleLevel(lin, v.uv, 0) / float2(w, h);
+    float3 a = older.SampleLevel(lin, v.uv + f * t, 0).rgb;
+    float3 b = newer.SampleLevel(lin, v.uv - f * (1 - t), 0).rgb;
+    float3 n = t < 0.5 ? older.SampleLevel(lin, v.uv, 0).rgb : newer.SampleLevel(lin, v.uv, 0).rgb;
     float apart = abs(luma(a) - luma(b));
-    return float4(lerp((a + b) * 0.5, n, saturate((apart - 0.06) * 10)), 1);
+    return float4(lerp(lerp(a, b, t), n, saturate((apart - 0.06) * 10)), 1);
 }
 "#;
 
@@ -150,8 +168,12 @@ pub(crate) struct FrameGen {
     /// The number of the frame held for the pacer (the newest real one).
     pub(crate) held: u64,
     last_real: Option<Instant>,
-    /// Half the title's frame interval, smoothed.
-    half: Duration,
+    /// The title's frame interval, smoothed.
+    interval: Duration,
+    /// Frames shown for each of the title's ([`times`]).
+    times: u32,
+    /// The pacer's views (older, newer, motion).
+    pacer_views: Option<ID3D12DescriptorHeap>,
     pacer: Arc<Pacer>,
 }
 // SAFETY: D3D12 objects are free-threaded; the generator is used under the presenter's lock.
@@ -239,7 +261,9 @@ impl FrameGen {
                 held_list: None,
                 held: 0,
                 last_real: None,
-                half: Duration::from_millis(16),
+                interval: Duration::from_millis(33),
+                times: times(),
+                pacer_views: None,
                 pacer: Pacer::start(),
             })
         }
@@ -323,6 +347,8 @@ impl FrameGen {
             list.SetGraphicsRootSignature(&self.root);
             list.SetPipelineState(&self.halfway);
             list.SetGraphicsRootDescriptorTable(0, table(1));
+            // The first of the frames between: 1/n of the way (halfway at 2x).
+            list.SetGraphicsRoot32BitConstant(1, (1.0f32 / self.times as f32).to_bits(), 0);
             list.IASetPrimitiveTopology(windows::Win32::Graphics::Direct3D::D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
             list.RSSetViewports(&[D3D12_VIEWPORT { Width: self.size.0 as f32, Height: self.size.1 as f32, MaxDepth: 1.0, ..Default::default() }]);
             list.RSSetScissorRects(&[windows::Win32::Foundation::RECT { left: 0, top: 0, right: self.size.0 as i32, bottom: self.size.1 as i32 }]);
@@ -337,20 +363,75 @@ impl FrameGen {
     }
 
     /// After the present of frame `number`: the title's frame interval measured, and with a
-    /// generated frame shown, the real one handed to the pacer for half an interval later.
+    /// generated frame shown, the rest handed to the pacer, 1/n of an interval apart.
     pub(crate) fn after_present(&mut self, number: u64, generated: bool) {
         let now = Instant::now();
         if let Some(last) = self.last_real {
-            let half = (now - last) / 2;
-            // Smoothed; between 4 ms and 50 ms (a pause or a load screen is not a frame interval).
-            let half = half.clamp(Duration::from_millis(4), Duration::from_millis(50));
-            self.half = (self.half * 3 + half) / 4;
+            // Smoothed; between 8 ms and 100 ms (a pause or a load screen is not a frame interval).
+            let interval = (now - last).clamp(Duration::from_millis(8), Duration::from_millis(100));
+            self.interval = (self.interval * 3 + interval) / 4;
         }
         self.last_real = Some(now);
         self.held = number;
         if generated {
-            self.pacer.hand(number, now + self.half);
+            self.pacer.hand(number, now, self.interval / self.times, self.times);
         }
+    }
+
+    /// Records, into `list`, the frame at `t` of the way between the two kept drawn into `back`
+    /// (in PRESENT, and left so): one of the pacer's frames between.
+    pub(crate) fn record_step(&mut self, host: &Host, list: &ID3D12GraphicsCommandList, back: &ID3D12Resource, t: f32) -> windows::core::Result<()> {
+        let (older, new) = (1 - self.newest, self.newest);
+        // SAFETY: an open list; our live resources and the live back buffer in the states named.
+        unsafe {
+            if self.pacer_views.is_none() {
+                self.pacer_views = Some(host.device.CreateDescriptorHeap(&D3D12_DESCRIPTOR_HEAP_DESC {
+                    Type: D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
+                    NumDescriptors: 4,
+                    Flags: D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE,
+                    NodeMask: 0,
+                })?);
+            }
+            let Some(heap) = self.pacer_views.as_ref() else { return Ok(()) };
+            let cpu = heap.GetCPUDescriptorHandleForHeapStart();
+            let at = |i: usize| D3D12_CPU_DESCRIPTOR_HANDLE { ptr: cpu.ptr + i * self.step as usize };
+            let srv = |format: DXGI_FORMAT| D3D12_SHADER_RESOURCE_VIEW_DESC {
+                Format: format,
+                ViewDimension: D3D12_SRV_DIMENSION_TEXTURE2D,
+                Shader4ComponentMapping: D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
+                Anonymous: D3D12_SHADER_RESOURCE_VIEW_DESC_0 { Texture2D: D3D12_TEX2D_SRV { MipLevels: 1, ..Default::default() } },
+            };
+            let uav = D3D12_UNORDERED_ACCESS_VIEW_DESC {
+                Format: DXGI_FORMAT_R16G16_FLOAT,
+                ViewDimension: D3D12_UAV_DIMENSION_TEXTURE2D,
+                ..Default::default()
+            };
+            host.device.CreateShaderResourceView(Some(&self.frames[older]), Some(&srv(self.format)), at(0));
+            host.device.CreateShaderResourceView(Some(&self.frames[new]), Some(&srv(self.format)), at(1));
+            host.device.CreateShaderResourceView(Some(&self.motion), Some(&srv(DXGI_FORMAT_R16G16_FLOAT)), at(2));
+            host.device.CreateUnorderedAccessView(None, None, Some(&uav), at(3));
+            list.ResourceBarrier(&[
+                transition(&self.motion, D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE),
+                transition(back, D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET),
+            ]);
+            let rtv = host.rtv(Some(back), None);
+            list.OMSetRenderTargets(1, Some(&rtv), false, None);
+            list.SetDescriptorHeaps(&[Some(heap.clone())]);
+            list.SetGraphicsRootSignature(&self.root);
+            list.SetPipelineState(&self.halfway);
+            list.SetGraphicsRootDescriptorTable(0, heap.GetGPUDescriptorHandleForHeapStart());
+            list.SetGraphicsRoot32BitConstant(1, t.to_bits(), 0);
+            list.IASetPrimitiveTopology(windows::Win32::Graphics::Direct3D::D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+            list.RSSetViewports(&[D3D12_VIEWPORT { Width: self.size.0 as f32, Height: self.size.1 as f32, MaxDepth: 1.0, ..Default::default() }]);
+            list.RSSetScissorRects(&[windows::Win32::Foundation::RECT { left: 0, top: 0, right: self.size.0 as i32, bottom: self.size.1 as i32 }]);
+            list.DrawInstanced(3, 1, 0, 0);
+            list.ResourceBarrier(&[
+                transition(&self.motion, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS),
+                transition(back, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT),
+            ]);
+        }
+        MADE[0].fetch_add(1, Ordering::Relaxed);
+        Ok(())
     }
 
     /// Records, into `list`, the held real frame copied into `back` (in PRESENT, and left so).
@@ -372,9 +453,10 @@ impl FrameGen {
 
 }
 
-/// The thread that shows each held real frame when its time comes.
+/// The thread that shows the frames between, and then the held real frame, when their time comes.
 pub(crate) struct Pacer {
-    job: Mutex<Option<(u64, Instant)>>,
+    /// The title's frame, when it was presented, the time between two shown, and frames shown for it.
+    job: Mutex<Option<(u64, Instant, Duration, u32)>>,
     wake: Condvar,
 }
 
@@ -386,26 +468,35 @@ impl Pacer {
         pacer
     }
 
-    fn hand(&self, number: u64, due: Instant) {
-        *self.job.lock().unwrap_or_else(|e| e.into_inner()) = Some((number, due));
+    fn hand(&self, number: u64, at: Instant, gap: Duration, times: u32) {
+        *self.job.lock().unwrap_or_else(|e| e.into_inner()) = Some((number, at, gap, times));
         self.wake.notify_one();
     }
 
     fn run(&self) {
         loop {
-            let (number, due) = {
+            let (number, at, gap, times) = {
                 let mut job = self.job.lock().unwrap_or_else(|e| e.into_inner());
                 while job.is_none() {
                     job = self.wake.wait(job).unwrap_or_else(|e| e.into_inner());
                 }
-                job.take().unwrap_or((0, Instant::now()))
+                job.take().unwrap_or((0, Instant::now(), Duration::ZERO, 2))
             };
-            let now = Instant::now();
-            if due > now {
-                std::thread::sleep(due - now);
-            }
-            if let Some(host) = crate::host::host() {
-                host.show_held(number);
+            // Step k of n: the frame at (k+1)/n of the way, the last one the real frame.
+            for step in 1..times {
+                let due = at + gap * step;
+                let now = Instant::now();
+                if due > now {
+                    std::thread::sleep(due - now);
+                }
+                // A newer frame of the title's came meanwhile: its own steps follow.
+                if self.job.lock().unwrap_or_else(|e| e.into_inner()).is_some() {
+                    break;
+                }
+                let Some(host) = crate::host::host() else { break };
+                if !host.show_step(number, step, times) {
+                    break;
+                }
             }
         }
     }
