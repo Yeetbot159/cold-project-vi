@@ -262,8 +262,8 @@ namespace VIctoryLauncher
 
     partial class LauncherForm
     {
-        public const string StatsJsonUrl = "https://raw.githubusercontent.com/felicienradio/cold-project-vi/main/docs/hardware-stats.json";
-        public const string StatsPageUrl = "https://github.com/felicienradio/cold-project-vi/blob/main/docs/HARDWARE-STATS.md";
+        public const string StatsJsonUrl = "https://raw.githubusercontent.com/felicienradio/cold-project-vi/stats/docs/hardware-stats.json";
+        public const string StatsPageUrl = "https://github.com/felicienradio/cold-project-vi/blob/stats/docs/HARDWARE-STATS.md";
 
         // A control grows to `height`; what is below it on its page moves down by the difference.
         static void GrowTo(Control c, int height)

@@ -29,7 +29,7 @@ def main(source, target):
 
 The hardware of the PCs whose players turned **Hardware sharing** on in Julia's Launcher: averages only
 (groups of fewer than 3 PCs are folded into "other"). Updated every 6 hours by
-[hardware-stats.yml](../.github/workflows/hardware-stats.yml); last update {s["updated"]}.
+[hardware-stats.yml](https://github.com/felicienradio/cold-project-vi/blob/main/.github/workflows/hardware-stats.yml); last update {s["updated"]}.
 
 **{s["pcs"]} PCs** ({s["active_30_days"]} seen in the last 30 days).
 
