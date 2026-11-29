@@ -61,6 +61,30 @@ const PAGES_64K: u32 = PAGES_2M | PAGES_64K_BIT;
 /// adds GPU access bits (0x800-0x40000). Write-combining and uncached are
 /// dropped too: our GPU side reads this memory through the CPU.
 const HOST_PROTECTION: u32 = 0x1ff;
+/// The console's GPU page-protection bits in `XMemVirtualAlloc`'s and
+/// `VirtualProtect`'s `protect` (the public `winnt.h` values). Memory with a
+/// read-only one (`READONLY`, `EXECUTE`, `EXECUTE_READ`) and neither writable
+/// one cannot be written by shaders on the console (`VICTORY_GPU_RO_SKIP`).
+/// (`PAGE_GRAPHICS_NOACCESS`, 0x800, is left out: titles pass it with
+/// `PAGE_NOACCESS` on empty placeholder reservations before replacing parts.)
+const PAGE_GRAPHICS_RO_MASK: u32 = 0x1000 | 0x4000 | 0x8000;
+const PAGE_GRAPHICS_RW_MASK: u32 = 0x2000 | 0x1_0000;
+
+/// Notes what GPU access the console bits `asked` give `[at, at + size)`.
+/// Anything but a read-only GPU protection counts as writable: a range
+/// wrongly taken for GPU-read-only would lose shader writes, one wrongly
+/// taken for writable costs only a compare. (After mikael-jarvinen,
+/// trustno1-coder/VIctory-NVIDIA#1014, as sagouindupm/Mandy 0.3.1 has it.)
+fn note_gpu_protection(at: usize, size: usize, asked: u32) {
+    if at == 0 || size == 0 || !victory_gpu::gpu_ro_skip() {
+        return;
+    }
+    if asked & PAGE_GRAPHICS_RO_MASK != 0 && asked & PAGE_GRAPHICS_RW_MASK == 0 {
+        victory_gpu::title_memory_gpu_readonly(at, size);
+    } else {
+        victory_gpu::title_memory_gpu_writable(at, size);
+    }
+}
 /// XMem flags of memory both processors reach: all of ours.
 const GRAPHICS: u64 = 3;
 /// XMem flag bit of 32-bit graphics memory.
@@ -118,7 +142,12 @@ pub extern "system" fn XMemVirtualAlloc(
     let placeholder = kind & PAGES_64K == PAGES_64K && kind & MEM_COMMIT == 0;
     if placeholder {
         if kind & MEM_REPLACE_PLACEHOLDER != 0 {
-            // Part of a placeholder the title split: it stays one.
+            // Part of a placeholder the title split: it stays one. Its GPU
+            // protection is still noted (a constant ring read-only for the GPU
+            // beside pools it writes, in one placed buffer).
+            if !base.is_null() {
+                note_gpu_protection(base as usize, size, asked);
+            }
             return base;
         }
         protect = PAGE_NOACCESS;
@@ -193,6 +222,13 @@ pub extern "system" fn XMemVirtualAlloc(
     // makes a placeholder of it all the same.)
     if !at.is_null() && constrained && kind & MEM_COMMIT == 0 && flags & ADDRESS_32BIT != 0 {
         LOW_RESERVATIONS.lock().unwrap_or_else(|e| e.into_inner()).push((at as usize, size));
+    }
+    if !at.is_null() {
+        // A fresh reservation: what an earlier one there was noted as goes.
+        if constrained && victory_gpu::gpu_ro_skip() {
+            victory_gpu::title_memory_gpu_writable(at as usize, size);
+        }
+        note_gpu_protection(at as usize, size, asked);
     }
     note_protection(asked, kind, flags, at as usize, size);
     at
@@ -394,11 +430,24 @@ pub extern "system" fn XMemIsToolsMemAvailable() -> BOOL {
 }
 
 // Physical pages: on the console, 64 KiB frames a title maps into its own
-// reservations, at more than one address if it likes. Here each allocation
-// is a pagefile-backed section, its pages are 64 KiB slices of it, and a
+// reservations, at more than one address if it likes. Each allocation uses
+// pagefile-backed sections, its pages are 64 KiB slices of them, and a
 // mapping is a view of consecutive slices in place of a host placeholder.
 
 const PAGE: usize = 64 << 10;
+
+/// Keep fewer views under each Windows section lock during remapping
+/// (RyanCase94, fork issue #1089 / fxceless#1274; ported from sagouindupm/Mandy
+/// 989e5c61a, where 2 MiB took the worst frame on an RTX 3050 from up to 1.8 s
+/// to 145-175 ms). `VICTORY_SECTION_MB=2` caps a section at 2 MiB; unset or zero
+/// keeps one section per allocation.
+fn section_pages() -> usize {
+    static PAGES: LazyLock<usize> = LazyLock::new(|| {
+        let mb = std::env::var("VICTORY_SECTION_MB").ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
+        if mb == 0 { usize::MAX } else { mb.saturating_mul(MIB / PAGE) }
+    });
+    *PAGES
+}
 
 struct Section {
     handle: HANDLE,
@@ -688,57 +737,75 @@ pub extern "system" fn XMemAllocatePhysicalPages(
     }
     // SAFETY: checked non-null.
     let n = unsafe { *count };
-    let Some(size) = n.checked_mul(PAGE).filter(|&s| s > 0) else {
+    if n == 0 || n.checked_mul(PAGE).is_none() {
         return 0;
-    };
-    // A pagefile-backed section of `size` bytes, its pages committed when
-    // first mapped or written (`commit`): the title asks for 6.1
-    // GiB at once, which a busy host often cannot commit (error 1450).
-    // SAFETY: plain section creation.
-    let handle = unsafe {
-        CreateFileMappingW(
-            INVALID_HANDLE_VALUE,
-            std::ptr::null(),
-            // Under Wine a committed section is a sparse file, free until
-            // touched, and committing a reserved one page by page costs a
-            // wineserver request each that scans every range committed so
-            // far: commit it whole there.
-            PAGE_READWRITE | if on_wine() { SEC_COMMIT } else { SEC_RESERVE },
-            (size as u64 >> 32) as u32,
-            size as u32,
-            std::ptr::null(),
-        )
-    };
-    if handle.is_null() {
-        let error = std::io::Error::last_os_error();
-        tracing::warn!(n, %error, "XMemAllocatePhysicalPages failed");
+    }
+    let per = section_pages();
+    let committed = on_wine();
+    let mut sections = Vec::new();
+    if sections.try_reserve_exact(n.div_ceil(per)).is_err() {
         // SAFETY: checked non-null.
         unsafe { count.write(0) };
         return 0;
     }
+    for first in (0..n).step_by(per) {
+        let chunk = (n - first).min(per);
+        let size = chunk * PAGE;
+        // A pagefile-backed section of `size` bytes, its pages committed when
+        // first mapped or written (`commit`): the title asks for 6.1
+        // GiB at once, which a busy host often cannot commit (error 1450).
+        // Under Wine a committed section is a sparse file, free until touched.
+        // SAFETY: plain section creation.
+        let handle = unsafe {
+            CreateFileMappingW(
+                INVALID_HANDLE_VALUE,
+                std::ptr::null(),
+                PAGE_READWRITE | if committed { SEC_COMMIT } else { SEC_RESERVE },
+                (size as u64 >> 32) as u32,
+                size as u32,
+                std::ptr::null(),
+            )
+        };
+        if handle.is_null() {
+            let error = std::io::Error::last_os_error();
+            tracing::warn!(n, %error, "XMemAllocatePhysicalPages failed");
+            // SAFETY: checked non-null. Earlier sections close on drop.
+            unsafe { count.write(0) };
+            return 0;
+        }
+        sections.push((
+            first,
+            chunk,
+            Arc::new(Section {
+                handle,
+                pages: chunk,
+                window: std::sync::OnceLock::new(),
+                committed: (0..chunk.div_ceil(64)).map(|_| std::sync::atomic::AtomicU64::new(0)).collect(),
+            }),
+        ));
+    }
     tracing::debug!(
         n,
+        sections = sections.len(),
         flags = format_args!("{flags:#x}"),
         "XMemAllocatePhysicalPages"
     );
     // For the GPU side's in-place census: only a committed section can be
     // opened as a host heap.
-    victory_gpu::title_memory_section(handle as usize, size as u64, on_wine());
-    let section = Arc::new(Section {
-        handle,
-        pages: n,
-        window: std::sync::OnceLock::new(),
-        committed: (0..n.div_ceil(64)).map(|_| std::sync::atomic::AtomicU64::new(0)).collect(),
-    });
+    for (_, chunk, section) in &sections {
+        victory_gpu::title_memory_section(section.handle as usize, (chunk * PAGE) as u64, committed);
+    }
     let mut table = page_table_mut();
     let first = table.next_page;
     table.next_page += n * FRAMES;
-    for index in 0..n {
-        let slice = Slice {
-            section: section.clone(),
-            index,
-        };
-        table.pages.insert(first + index * FRAMES, slice);
+    for (offset, chunk, section) in sections {
+        for index in 0..chunk {
+            let slice = Slice {
+                section: section.clone(),
+                index,
+            };
+            table.pages.insert(first + (offset + index) * FRAMES, slice);
+        }
     }
     // Title memory is touched without our locks: a fault there may wait for
     // a mapping call, which takes them.
@@ -2775,7 +2842,13 @@ extern "system" fn title_virtual_protect(address: *const c_void, size: usize, pr
     use windows_sys::Win32::System::Memory::VirtualProtect;
     materialize_for(address as usize, size, Touch::TitleCall);
     // SAFETY: the title's own arguments.
-    unsafe { VirtualProtect(address, size, protect, old) }
+    let ok = unsafe { VirtualProtect(address, size, protect, old) };
+    // The GPU access the console bits ask for (`VICTORY_GPU_RO_SKIP`); a
+    // refused call counts as writable.
+    if !address.is_null() && size != 0 {
+        note_gpu_protection(address as usize, size, if ok != 0 { protect } else { 0 });
+    }
+    ok
 }
 
 pub(crate) fn module() -> HleModule {
@@ -2789,7 +2862,8 @@ pub(crate) fn module() -> HleModule {
     HleModule {
         name: "xmem",
         dlls: &["xmem.dll", "kernel32.dll", "kernelbase.dll", "api-ms-win-core-memory-*"],
-        exports: soft.then_some(asks).into_iter().flatten().chain([
+        // (The title's VirtualProtect alone also for the GPU protection it asks, `VICTORY_GPU_RO_SKIP=1`.)
+        exports: soft.then_some(asks).into_iter().flatten().chain((!soft && victory_gpu::gpu_ro_skip()).then(|| crate::HleExport { name: "VirtualProtect", address: title_virtual_protect as *const () as usize })).chain([
             crate::HleExport { name: "VirtualFree", address: title_virtual_free as *const () as usize },
             hle_export!(XMemAlloc),
             hle_export!(XMemFree),
@@ -3745,6 +3819,28 @@ mod tests {
         assert!(busy_after(true, ms(15), ms(250)) && !busy_after(true, ms(12), ms(250)));
         // A window without a call, then one short one.
         assert!(!busy_after(true, ms(5), ms(4000)));
+    }
+
+    #[test]
+    fn physical_page_numbers_and_writes_continue_across_sections() {
+        let pages = allocate(33);
+        assert!(pages.windows(2).all(|pair| pair[1] == pair[0] + FRAMES));
+        let groups = runs(&pages, 0, pages.len() * PAGE).unwrap();
+        let mb = std::env::var("VICTORY_SECTION_MB").ok().and_then(|v| v.parse::<usize>().ok());
+        let expected: &[usize] = match mb {
+            Some(1) => &[16, 16, 1],
+            Some(2) => &[32, 1],
+            _ => &[33],
+        };
+        assert_eq!(groups.iter().map(|(_, count)| *count).collect::<Vec<_>>(), expected);
+        assert!(groups.iter().all(|(slice, _)| slice.index == 0));
+        // The last byte of a 2 MiB section and the first of the next.
+        let offset = 32 * PAGE - 1;
+        assert_eq!(page_window(&pages, offset, 2).is_none(), expected.len() > 1);
+        assert!(write_physical(&pages, offset, &[17, 29]));
+        assert_eq!(page_bytes(pages[31])[PAGE - 1], 17);
+        assert_eq!(page_bytes(pages[32])[0], 29);
+        assert_eq!(XMemFreePhysicalPages(pages.len(), pages.as_ptr()), 1);
     }
 
     #[test]

@@ -2212,9 +2212,7 @@ impl State {
             let len = s.left(a).min(limit);
             s.refresh(list, a, len);
             if writes {
-                #[cfg(feature = "diagnostics")]
-                crate::host::wide_write(a, len, self.pipeline);
-                s.gpu_writes(list, a, len);
+                s.shader_writes(list, a, len, self.pipeline);
             }
         };
         if !crate::pipeline::host::bounded_root_srvs() {
@@ -3818,6 +3816,7 @@ impl State {
         // SAFETY: an open list with everything set.
         unsafe { list.list.Dispatch(x, y, z) };
         self.buffers_written();
+        self.planes_now(list);
         DISPATCHED.fetch_add(1, Ordering::Relaxed);
         if let Some(role) = p.stages.first().and_then(|s| s.shader.ambient)
             && crate::ambient::on()
@@ -4416,6 +4415,7 @@ impl State {
                     unsafe { l6.DispatchMesh(x.min(65_535), 1, 1) };
                     self.drew(crate::pipeline::host_pipeline(self.pipeline as This));
                     self.mesh_scissor(list, false);
+                    self.planes_now(list);
                     DRAWN.fetch_add(1, Ordering::Relaxed);
                     true
                 }
@@ -5013,6 +5013,7 @@ impl State {
                 viewports(list, &self.viewports);
             }
             self.drew(crate::pipeline::host_pipeline(self.pipeline as This));
+            self.planes_now(list);
             DRAWN.fetch_add(1, Ordering::Relaxed);
         }
         if !ran {
@@ -5196,6 +5197,7 @@ impl State {
                     .DrawIndexedInstanced(indices, instances, first, base, first_instance)
             };
             self.drew(crate::pipeline::host_pipeline(self.pipeline as This));
+            self.planes_now(list);
             DRAWN.fetch_add(1, Ordering::Relaxed);
         }
         if !ran {
@@ -5207,6 +5209,16 @@ impl State {
 }
 
 impl State {
+    /// A draw or dispatch was just recorded: the depth planes its shaders
+    /// wrote through their twins are drawn into the planes now
+    /// (`crate::host::depth_plane_now`), and the title's bindings, which
+    /// that pass replaced, set again.
+    fn planes_now(&mut self, list: &HostList) {
+        if list.planes_now() {
+            self.replay(list);
+        }
+    }
+
     /// Shaders that can write buffers were recorded: arguments may be others
     /// from here on.
     fn buffers_written(&mut self) {
@@ -5602,6 +5614,7 @@ impl State {
         // The scratch buffer stays readable as arguments: the next draw of
         // the window reads it with no barrier, and the next clamp moves it
         // back (`crate::indirect`).
+        self.planes_now(list);
         if kind == DISPATCH {
             DISPATCHED.fetch_add(1, Ordering::Relaxed);
         } else {
@@ -5838,9 +5851,7 @@ fn readable(list: &HostList, kind: ResourceType, view: &View) {
             // A shader that cannot store to buffers leaves the range as
             // the title has it: nothing to find afterwards.
             if STORES.get() || !write_skip() {
-                #[cfg(feature = "diagnostics")]
-                crate::host::wide_write(address, len, 0);
-                shadow.gpu_writes(list, address, len);
+                shadow.shader_writes(list, address, len, 0);
             } else {
                 #[cfg(feature = "diagnostics")]
                 {

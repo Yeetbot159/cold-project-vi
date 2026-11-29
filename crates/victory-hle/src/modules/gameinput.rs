@@ -1246,7 +1246,7 @@ mod host {
     use windows_sys::Win32::System::Threading::GetCurrentProcessId;
     use windows_sys::Win32::Foundation::{POINT, RECT};
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-        GetAsyncKeyState, MAPVK_VK_TO_VSC_EX, MapVirtualKeyW,
+        GetAsyncKeyState, GetKeyState, MAPVK_VK_TO_VSC_EX, MapVirtualKeyW,
     };
     use windows_sys::Win32::UI::Input::XboxController::{
         XINPUT_GAMEPAD, XINPUT_GAMEPAD_A, XINPUT_GAMEPAD_B, XINPUT_GAMEPAD_BACK,
@@ -1420,7 +1420,7 @@ mod host {
     }
 
     /// A scripted key's virtual key: a letter, a digit, or `Enter`, `Esc`,
-    /// `Tab`, `Back`, `Up`, `Down`, `Left`, `Right`.
+    /// `Tab`, `Back`, `Up`, `Down`, `Left`, `Right`, `Caps`.
     fn key_code(name: &str) -> Option<u8> {
         Some(match name.trim() {
             "Enter" => 0x0D,
@@ -1431,6 +1431,8 @@ mod host {
             "Down" => 0x28,
             "Left" => 0x25,
             "Right" => 0x27,
+            // Caps Lock: the keyboard's driving scheme (W the throttle), as a player switches it.
+            "Caps" => 0x14,
             k if k.len() == 1 && k.as_bytes()[0].is_ascii_alphanumeric() => k.as_bytes()[0].to_ascii_uppercase(),
             _ => return None,
         })
@@ -1567,25 +1569,39 @@ mod host {
     /// cursor put back there. F1 lets the mouse go (and takes it again);
     /// `VICTORY_MOUSE_LOOK=0` never takes it, `VICTORY_MOUSE_SENS` (0.02)
     /// is the stick per pixel.
-    /// The vehicle scheme ([`super::VEHICLE`]): F (entering or leaving a
-    /// vehicle) and Caps Lock each switch it, on their press. F also talks to
-    /// people (Y); E does that without switching, and Caps Lock puts it right.
+    /// The vehicle scheme ([`super::VEHICLE`]): Caps Lock's light on is
+    /// driving, off on foot, so a game opened with it on drives at once; F
+    /// (entering or leaving a vehicle) switches it on its press. F also talks
+    /// to people (Y); E does that without switching, and Caps Lock puts it
+    /// right. A scripted Caps Lock (the bench's) switches like F.
     fn vehicle_mode(focused: bool) {
         use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
         static HELD: [AtomicBool; 2] = [AtomicBool::new(false), AtomicBool::new(false)];
+        static FLIPPED: AtomicBool = AtomicBool::new(false);
+        let scripted = scripted();
         for (held, vk) in HELD.iter().zip([i32::from(b'F'), 0x14]) {
             // SAFETY: plain query.
-            let down = focused && unsafe { GetAsyncKeyState(vk) } < 0;
+            let real = vk != 0x14 && focused && unsafe { GetAsyncKeyState(vk) } < 0;
+            let down = real || scripted.contains(&(vk as u8));
             if down && !held.swap(true, Relaxed) {
-                let now = !super::VEHICLE.fetch_xor(true, Relaxed);
-                tracing::info!(vehicle = now, "keyboard scheme switched (F or Caps Lock)");
+                FLIPPED.fetch_xor(true, Relaxed);
+            } else if !down {
+                held.store(false, Relaxed);
+            }
+        }
+        // The light, as any thread reads it (checked: it follows each press).
+        // SAFETY: plain query.
+        let light = unsafe { GetKeyState(0x14) } & 1 != 0;
+        let now = light != FLIPPED.load(Relaxed);
+        if super::VEHICLE.swap(now, Relaxed) != now {
+            victory_gpu::KEYBOARD_DRIVING.store(now, Relaxed);
+            tracing::info!(vehicle = now, caps_lock_light = light, "keyboard scheme switched (F or Caps Lock)");
+            if focused {
                 // Heard, not seen: high for vehicles, low on foot.
                 std::thread::spawn(move || {
                     // SAFETY: plain call.
                     unsafe { windows_sys::Win32::System::Diagnostics::Debug::Beep(if now { 1200 } else { 500 }, 90) };
                 });
-            } else if !down {
-                held.store(false, Relaxed);
             }
         }
     }
@@ -1618,6 +1634,18 @@ mod host {
         } else if !f1 {
             F1_HELD.store(false, Relaxed);
         }
+        // F4: the mouse let go, a free cursor for the game's menus or another window, and taken again (shown in
+        // the corner: "F4 FREE MOUSE"). Players found the cursor held in the middle with no way out.
+        static F4_HELD: AtomicBool = AtomicBool::new(false);
+        // SAFETY: plain query.
+        let f4 = focused && unsafe { GetAsyncKeyState(0x73) } < 0;
+        if f4 && !F4_HELD.swap(true, Relaxed) {
+            let taken = !TAKEN.fetch_xor(true, Relaxed);
+            victory_gpu::MOUSE_FREE.store(!taken, Relaxed);
+        } else if !f4 {
+            F4_HELD.store(false, Relaxed);
+        }
+        victory_gpu::MOUSE_FREE.store(!TAKEN.load(Relaxed), Relaxed);
         // SAFETY: plain query (Alt).
         if !focused || unsafe { GetAsyncKeyState(0x12) } < 0 {
             TAKEN.store(false, Relaxed);

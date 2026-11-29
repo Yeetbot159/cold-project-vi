@@ -529,6 +529,62 @@ fn bury(finished: u64) {
     drop(done);
 }
 
+/// [`bury`] for the thread that lands flights (the relay's landing), with
+/// `VICTORY_BURY_ASIDE=1` (off by default: [`bury`], as before): what is done
+/// with is taken out of [`RETIRED`] as [`bury`] takes it (oldest first,
+/// [`bury_lag`] behind), and dropped on a thread of its own (`victory-bury`)
+/// instead of in the landing, whose time is the frame line's "copying back".
+/// Dropping later is always allowed: these objects only wait for the card, and
+/// [`Retired`] is already dropped on whatever thread finishes a submission. If
+/// that thread cannot be started they are dropped here.
+///
+/// From Steenax6 (fxceless/victory-fork pull request 1224, by way of
+/// Peppacodes/playablegames-peppa 92b7cf93, GPL-3.0): there, releasing them was
+/// 2 ms a frame of the landing thread, and the fork measured -23 ms a frame
+/// with it on.
+fn bury_aside(finished: u64) {
+    static ON: OnceLock<bool> = OnceLock::new();
+    if !*ON.get_or_init(|| std::env::var_os("VICTORY_BURY_ASIDE").is_some_and(|v| v == "1")) {
+        bury(finished);
+        return;
+    }
+    let finished = finished.saturating_sub(bury_lag());
+    let done: Vec<(u64, Retired)> = {
+        let mut retired = RETIRED.lock().unwrap_or_else(|e| e.into_inner());
+        let n = retired.iter().take_while(|(at, _)| *at <= finished).count();
+        if n == 0 {
+            return;
+        }
+        retired.drain(..n).collect()
+    };
+    BURIED_ASIDE.fetch_add(done.len() as u64, Ordering::Relaxed);
+    static TO: OnceLock<Option<Mutex<std::sync::mpsc::Sender<Vec<(u64, Retired)>>>>> = OnceLock::new();
+    let to = TO.get_or_init(|| {
+        let (to, from) = std::sync::mpsc::channel::<Vec<(u64, Retired)>>();
+        std::thread::Builder::new()
+            .name("victory-bury".into())
+            .spawn(move || {
+                for done in from {
+                    drop(done);
+                }
+            })
+            .ok()
+            .map(|_| Mutex::new(to))
+    });
+    match to {
+        Some(to) => {
+            // (The thread gone: dropped here.)
+            if let Err(e) = to.lock().unwrap_or_else(|e| e.into_inner()).send(done) {
+                drop(e.0);
+            }
+        }
+        None => drop(done),
+    }
+}
+
+/// Objects handed to the `victory-bury` thread ([`bury_aside`]), per frame line.
+static BURIED_ASIDE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 /// Objects [`retire`] dropped at once (no submission was running) and
 /// kept until a running submission finished, since the start.
 static RETIREMENTS: [std::sync::atomic::AtomicU64; 2] = [const { std::sync::atomic::AtomicU64::new(0) }; 2];
@@ -1396,6 +1452,16 @@ impl Drop for HostList {
 /// The most preludes [`PRELUDES`] keeps.
 const PRELUDES_KEPT: usize = 256;
 
+/// [`PRELUDES_KEPT`] unless `VICTORY_MAX_PRELUDES` says another number (each
+/// idle prelude holds a few MB of the PC's memory; 16 to 32 on 16 GB PCs,
+/// WASDeKeys/victory-low-end-pc).
+fn preludes_kept() -> usize {
+    static KEPT: OnceLock<usize> = OnceLock::new();
+    *KEPT.get_or_init(|| {
+        std::env::var("VICTORY_MAX_PRELUDES").ok().and_then(|v| v.trim().parse().ok()).unwrap_or(PRELUDES_KEPT)
+    })
+}
+
 fn prelude_pool() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| std::env::var_os("VICTORY_PRELUDE_POOL").is_none_or(|v| v != "0"))
@@ -1680,6 +1746,24 @@ pub(crate) fn compile(
         std::slice::from_raw_parts(code.GetBufferPointer().cast::<u8>(), code.GetBufferSize())
     };
     Ok(bytes.to_vec())
+}
+
+/// Whether a depth plane a shader wrote through its twin is drawn into the
+/// plane right after that draw or dispatch is recorded, not when the list
+/// closes (`VICTORY_DEPTH_PLANE_NOW=1`; off by default until measured).
+///
+/// The title's tiled lighting writes one class of materials a pixel into
+/// the depth plane of a 16-bit depth-stencil texture from a compute shader,
+/// then draws its lighting rectangles against it with the test "equal", one
+/// class a draw, in the same list. Drawn only at the list's close, the plane
+/// those draws test is the one of the frame before (the memory line's "times
+/// used before the pass", about once a frame), so a pixel whose class changed
+/// since (a moving sleeve, an edge) is lit as its old class: the sky's on a
+/// character (sagouindupm/Mandy 0.3.1, the boat cutscene).
+#[cfg(windows)]
+pub(crate) fn depth_plane_now() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("VICTORY_DEPTH_PLANE_NOW").is_some_and(|v| v == "1"))
 }
 
 impl PlanePass {
@@ -4124,12 +4208,14 @@ fn late_line(frames: f64) {
             "the relay per frame (VICTORY_RELAY=1): {:.1} flights landed in {:.1} landings by the thread that copies back, \
              beside the submitting thread; that thread waited {:.1} ms for the card with nothing to land and {:.1} ms for \
              fetches of card copies' pieces, and was {:.1} ms landing in all (the frame line's \"copying back\" is its time; \
-             \"settles\" above are waits of other threads for it)",
+             \"settles\" above are waits of other threads for it); {:.0} objects it let go were dropped by victory-bury \
+             (VICTORY_BURY_ASIDE=1)",
             r[1],
             r[0],
             r[2] / 1000.0,
             r[3] / 1000.0,
             r[4] / 1000.0,
+            BURIED_ASIDE.swap(0, Ordering::Relaxed) as f64 / frames,
         );
         if send::own() {
             let t: Vec<f64> = send::STATS.iter().map(|r| r.swap(0, Ordering::Relaxed) as f64 / frames).collect();
@@ -4185,6 +4271,7 @@ mod card_steps;
 pub(crate) mod indirects;
 mod font;
 mod menu;
+mod marks;
 mod panel;
 mod place;
 mod send;
@@ -5497,7 +5584,7 @@ impl Host {
         }
         if last > 0 {
             FINISHED.store(last, Ordering::Release);
-            bury(last);
+            bury_aside(last);
         }
         stage.next("landing: the rest");
         self.log_messages();
@@ -6970,7 +7057,7 @@ impl HostList {
             return;
         };
         let mut kept = PRELUDES.lock().unwrap_or_else(|e| e.into_inner());
-        if kept.len() < PRELUDES_KEPT {
+        if kept.len() < preludes_kept() {
             kept.push(prelude);
         } else {
             drop(kept);
@@ -7348,6 +7435,45 @@ impl HostList {
                 self.deferred().texture_backs.push(back);
             }
         }
+    }
+
+    /// A draw or dispatch that wrote depth planes' twins was just recorded
+    /// (`VICTORY_DEPTH_PLANE_NOW=1`, [`depth_plane_now`]): each such plane
+    /// is drawn from its twin here, as the list closing does
+    /// (`twins_to_depth`), and its stencil plane copied, so that the
+    /// commands after it see what the shader wrote, as on the console,
+    /// where the view and the depth target are the same memory. Returns
+    /// whether a pass was recorded: it leaves its own heap, root signature,
+    /// pipeline, depth target, viewport, scissor and topology set, and the
+    /// caller sets the title's again (`crate::draw::State::replay`).
+    /// After trustno1-coder/VIctory-NVIDIA PR #1018 (invismann, c100068f), as
+    /// sagouindupm/Mandy 0.3.1 (b9cf07349) has it.
+    pub(crate) fn planes_now(&self) -> bool {
+        if !depth_plane_now() {
+            return false;
+        }
+        let mut twins = self.twins.lock().unwrap_or_else(|e| e.into_inner());
+        let written: Vec<_> = twins
+            .values_mut()
+            .filter(|u| u.twin.plane.is_some() && (u.behind[0] == Some(true) || u.late))
+            .map(|u| {
+                let copy = u.behind[0] == Some(true);
+                u.behind[0] = Some(false);
+                u.late = false;
+                (u.depth.clone(), u.twin.clone(), copy)
+            })
+            .collect();
+        drop(twins);
+        for (depth, twin, copy) in &written {
+            if *copy {
+                self.twin_copy(depth, twin, false);
+            }
+            self.pass_plane(depth, twin);
+        }
+        if !written.is_empty() {
+            crate::resource::PLANES[3].fetch_add(written.len() as u64, Ordering::Relaxed);
+        }
+        !written.is_empty()
     }
 
     /// The draw or dispatch just prepared is recorded: the twins it writes

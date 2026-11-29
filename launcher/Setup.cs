@@ -365,6 +365,9 @@ namespace VIctoryLauncher
         }
 
         readonly List<Step> steps = new List<Step>();
+        static int ThrowCheck(string why) { throw new InvalidOperationException(why); }
+        // AMD Fluid Motion Frames as ADLX last said it: on, off, unsupported, or what went wrong.
+        volatile string afmfState = "";
         LoadBar setupBar;
         Pill everything;
         volatile bool setupBusy;
@@ -581,6 +584,16 @@ namespace VIctoryLauncher
                 Check = () => !rtxFrameGen ? -1 : (SmoothMotion.Status() == "on" ? 1 : 0),
                 Applies = () => rtxFrameGen,
                 Fix = () => { var err = SmoothMotion.Set(true); smoothState = SmoothMotion.Status(); if (err != null) Log("Smooth Motion: " + err); BeginInvoke(new Action(() => { UpdateBanner(); UpdateSmooth(); })); return err == null; },
+            });
+            steps.Add(new Step {
+                Title = "AMD Fluid Motion Frames",
+                Why = L("The Radeon driver's frame generation (RX 6000 and newer): a made-up frame between two of the game's, about twice the FPS shown. AMD has it for every game at once, as AMD Software's Gaming > Graphics page does; turn it off there or here.",
+                        "A geracao de frames do driver Radeon (RX 6000 ou mais recente): um frame inventado entre dois do jogo, cerca do dobro dos FPS mostrados. A AMD liga-o para todos os jogos de uma vez, como a pagina Jogos > Graficos do AMD Software; desliga-se la ou aqui."),
+                FixText = L("Turn on", "Ligar"),
+                Check = () => { if (!hasRadeon) return -1; afmfState = AmdFluidMotion.Ask("status"); return afmfState == "on" ? 1 : afmfState == "off" ? 0 : afmfState == "unsupported" ? -1 : ThrowCheck(afmfState); },
+                Applies = () => hasRadeon,
+                Fix = () => { afmfState = AmdFluidMotion.Ask("on"); Log("AMD Fluid Motion Frames: " + afmfState); return afmfState == "on"; },
+                Auto = false,
             });
             steps.Add(new Step {
                 Title = "Resizable BAR",
@@ -1171,6 +1184,44 @@ namespace VIctoryLauncher
         {
             try { return DumpFiles.Where(f => !File.Exists(Path.Combine(dir, f))).ToArray(); }
             catch (Exception) { return DumpFiles; }
+        }
+
+        // Every archive of the complete dump (1.0.2.1) by its name, and how many files its data folder holds. In
+        // 0.3.25's reports 71 players had exactly this and played; the four whose folder differed (12 archives and
+        // no data or pack folder, 21 archives, a data folder of 32 files) ended every one of their 31 games within
+        // seconds, in the title's component start. Only names: none of the game's bytes are here.
+        static readonly string[] DumpArchives = {
+            "anim.rpf", "appdata0.rpf", "audio.rpf", "common.rpf", "data.rpf", "levels.rpf", "movies.rpf", "navmeshes.rpf",
+            "packs.rpf", "script.rpf", "shaders.rpf", "textures.rpf",
+            @"pack\core_bvh4\core_bvh4.rpf", @"pack\core_licenses\core_licenses_data.rpf", @"pack\core_restofworld\core_restofworld.rpf",
+            @"pack\core_restofworld001\core_restofworld001.rpf", @"pack\shared_minigame000\shared_minigame000.rpf",
+            @"pack\shared_minigame000_bvh4\shared_minigame000_bvh4.rpf", @"pack\story000\story000.rpf", @"pack\story000\story000_script.rpf",
+            @"pack\story000_bvh4\story000_bvh4.rpf", @"pack\story000_restofworld\story000_restofworld.rpf",
+        };
+        const int DumpDataFiles = 46;
+
+        // What the complete dump has that this folder lacks (archives by name, a short data folder), or null.
+        static string IncompleteDump(string dir)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return null;
+                var absent = DumpArchives.Where(f => !File.Exists(Path.Combine(dir, f))).ToList();
+                var data = Path.Combine(dir, "data");
+                int dataFiles = Directory.Exists(data) ? Directory.EnumerateFiles(data, "*", SearchOption.AllDirectories).Take(DumpDataFiles).Count() : 0;
+                if (absent.Count == 0 && dataFiles >= DumpDataFiles) return null;
+                var parts = new List<string>();
+                if (absent.Count > 0)
+                    parts.Add(string.Format(L("{0} of the game's {1} archives are missing: {2}", "faltam {0} dos {1} arquivos do jogo: {2}", "il manque {0} des {1} archives du jeu : {2}"),
+                        absent.Count, DumpArchives.Length, string.Join(", ", absent.Take(6).ToArray()) + (absent.Count > 6 ? ", ..." : "")));
+                if (dataFiles < DumpDataFiles)
+                    parts.Add(string.Format(L("its data folder holds {0} of {1} files", "a pasta data tem {0} de {1} ficheiros", "son dossier data a {0} fichiers sur {1}"), dataFiles, DumpDataFiles));
+                return string.Format(L("This copy of the game is incomplete ({0}). Every game with a folder like this has closed within seconds: extract or download the whole game again.",
+                    "Esta copia do jogo esta incompleta ({0}). Todos os jogos com uma pasta assim fecharam em segundos: volta a extrair ou descarregar o jogo inteiro.",
+                    "Cette copie du jeu est incomplète ({0}). Chaque partie avec un dossier comme celui-ci s'est fermée en quelques secondes : extrais ou télécharge de nouveau tout le jeu."),
+                    string.Join("; ", parts.ToArray()));
+            }
+            catch (Exception) { return null; }
         }
 
         static string MissingDumpText(string dir)

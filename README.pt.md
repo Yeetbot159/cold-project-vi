@@ -62,6 +62,10 @@ e muitas mudanças nossas. **Não inclui ficheiros do jogo.**
   depois de um componente não arrancar são saltadas em três sítios; logs e relatórios dizem que victory.exe arrancou.
 - **0.3.25:** o launcher repõe o victory.exe que a sua própria atualização trouxe quando está outro no lugar; os
   relatórios listam a pasta do jogo (nomes e tamanhos) e o resumo de cada jogo tem uma linha sobre ela.
+- **0.3.26:** o DLAA corre como DLSS qualidade (ao tamanho do ecrã o jogo ficava sem memória de render targets e
+  fechava ao fim de um segundo); um aviso para pasta do jogo incompleta; um seletor de língua com espanhol.
+- **0.3.27:** sombras e detalhe ao longe do próprio jogo mais leves no Ultra baixo e no PC modesto (VIctory-Hydra), e em
+  qualquer preset com "Detalhe do jogo mais leve"; o Recomendado passa a "Beefy PC mode"; Deutsch, Italiano, Русский.
 - **Menos desperdício:** os buffers de upload de cada lista são reaproveitados em vez de um buffer novo por cópia (cerca de 700 por segundo antes).
 - **Launcher:** temas (Plum, Midnight, Vice, Graphite, Daylight) e uma página Jogar mais limpa; o primeiro arranque de um
   `victory.exe` novo aquece e arranca de novo uma vez, sozinho.
@@ -81,6 +85,53 @@ O motor com que todas as placas jogam por defeito. Medido no portátil do autor 
 | Multidões e lutas | 10-15 FPS | **14-17 FPS** |
 | Cutscenes / menus | ~26 / 30-33 FPS | **35-38 / 60 FPS** |
 | Sessões longas | | **missões sem crashes** |
+
+## O que vem a seguir
+
+O plano: [docs/PLANO.md](docs/PLANO.md). Um frame no mundo demora aqui 104-120 ms, dos quais 68-77 a preparar no
+processador e 0 à espera da placa, por isso as próximas releases vão atrás disso: mudanças medidas noutros forks e em
+pull requests do VIctory original, uma de cada vez, cada uma desligada até os relatórios dos jogadores a confirmarem
+(`scripts/report-stats.py`). A primeira já foi medida: `VICTORY_BURY_ASIDE=1`, que passa a uma thread própria a
+libertação dos objetos que o relay libertava durante a aterragem (B1 no plano). Uma primeira medição dizia que piorava, mas contava os 2-3
+minutos de carregamento, que variam de corrida para corrida; fica desligada até ser medida outra vez.
+
+**0.3.28: todos os presets atualizados.** Os relatórios dos jogadores mostravam a placa gráfica à espera 20-210 ms por
+frame nos presets fracos, contra 0-3 no Beefy PC mode com placas da mesma memória. A causa eram duas definições
+antigas, medidas uma a uma num portátil RTX 5070 Ti: os buffers do jogo fora da placa (os shaders liam-nos pelo
+barramento) e os níveis de textura a pedido (milhares de texturas meio carregadas durante minutos). O Ultra baixo
+passou de 7,3 para 28,7 FPS, os frames mais lentos de 6,9 para 24,2, com todas as texturas inteiras e menos 1,8 GB de
+VRAM. **0.3.30: muito menos engasgos.** A memória da consola é mapeada em secções de 2 MB (`VICTORY_SECTION_MB=2`,
+RyanCase94, fxceless #1274, via sagouindupm/Mandy): a conduzir no Beefy PC mode, 5-6 engasgos acima de 150 ms por
+sessão em vez de 25-88, nenhum até 2,4 s, os mesmos FPS. Também no motor, desligadas até serem medidas, do Mandy:
+`VICTORY_GPU_RO_SKIP=1` (mikael-jarvinen, VIctory-NVIDIA #1014) e `VICTORY_DEPTH_PLANE_NOW=1`
+(invismann, VIctory-NVIDIA #1018).
+
+**Viste um problema a jogar? Marca-o** (um bip, e um RECORDED verde por baixo dos FPS): teclado numérico 1-9 (ou Alt + 1-9) põe o momento no log do jogo: 1 algo
+desenhado mal, 2 texturas, 3 FPS baixos perto de pessoas, 4 engasgos, 5 FPS baixos a conduzir ou voar, 6 som,
+7 controlos, 8 preso ou missão que falha, 9 outra coisa. O motor também anota sozinho os engasgos e as quedas de FPS,
+e os relatórios contam tudo por tipo (a página Controlos do launcher tem as teclas).
+
+**0.3.31-0.3.34: as teclas no ecrã.** Por baixo dos FPS, em cima à esquerda: F1 menu, F2 controlos, F3 números,
+F4 rato livre, F5 dicas, e que teclas tens ligadas (a pé, ou a conduzir: o jogo abre num barco com o teclado a pé,
+carrega no Caps Lock ou no F para o W conduzir). Em cima à direita, o que marca cada tecla (a última carregada a
+verde); o F2 mostra lá todos os controlos, o F5 dicas para quando algo não funciona. O painel F3 também lista as
+marcas. O F4 solta o rato e volta a prendê-lo, e acabou a rodinha azul de ocupado presa no meio do ecrã (a janela
+agora pede um cursor ao Windows). O SAVE AND RESTART NOW do F1 reinicia o jogo sozinho, também com o motor AMD.
+O launcher procura updates nos dois repositórios e avisa quando um PC de 16 GB fechou o jogo por falta de memória
+(RAM mais memória virtual).
+
+**0.3.35-0.3.36:** com a luz do Caps Lock acesa é a conduzir (um jogo aberto com ela acesa conduz o barco com o W logo).
+O DLSS, a geração de frames e o limite de FPS do F1 ficam guardados e aplicam-se no próximo JOGAR (o launcher deixava-os
+de fora). As logs do jogo vêm ligadas por defeito (ver a tabela abaixo).
+
+**0.3.37:** mais núcleos do processador para todos, conforme o PC (3/4 dos núcleos lógicos, pelo menos 4 livres para o
+jogo, de 2 a 24; era metade, no máximo 12, e só com More CPU cores): num Ultra 9 275HX a conduzir, 24,2 FPS em vez de 23,4
+e os 10 % de frames mais lentos 23,6 em vez de 19,3. Radeon RX 6000 ou mais recente: AMD Fluid Motion Frames na página
+Setup (ADLX da AMD, experimental, ainda não testado numa Radeon).
+
+**0.3.38:** o F5 é a ajuda dos controlos, o F6 perguntas e dicas (FAQ). Nas Radeon, o AMD Fluid Motion Frames é a geração
+de frames automática em vez do VIctory 2X (6 de 13 jogos em Radeon com o VIctory 2X acabaram com a placa removida); desligado
+até o jogador o ligar. 20 threads de 24 mediram pior do que 18, por isso fica 3/4 com 4 livres.
 
 ## Progresso na escala do PortWatch VI
 
@@ -191,7 +242,8 @@ Passa o rato por uma opção para ver o que faz; **★** marca o que foi testado
 | **Gráficas integradas** | Todas as placas são lidas por DXGI. Um PC só com gráfica integrada (Intel Iris Xe / UHD) fica em Ultra baixo com as opções pesadas desligadas e recebe um aviso antes de JOGAR: é preciso uma placa de 4 GB ou mais para correr bem. |
 | **Hardware e ID** | O teu ID permanente (`VI-XXXX-XXXX`, feito a partir de peças do PC; fica igual depois de reinstalar o Windows) com botão de copiar, o teu hardware e a escolha do motor. |
 | **Partilha de hardware** | **Desligada por defeito.** Ligada, envia **só hardware** (placa gráfica, processador, RAM, placa-mãe, Windows, tipo de disco), no máximo uma vez por dia, para uma base de dados que só recebe dados e que só o edupode lê.<br>Nunca envia logs, opções, caminhos, nomes nem o IP. A página mostra exatamente o que é enviado.<br>Enquanto está desligada, o launcher pergunta antes de cada jogo e explica porque ajuda; **Não perguntar mais** acaba com isso. Só as médias são públicas: [docs/HARDWARE-STATS.md](docs/HARDWARE-STATS.md), atualizadas de 6 em 6 horas. |
-| **Atualizações** | Verifica o GitHub ao abrir e **de 5 em 5 minutos**: a release mais recente do repositório com um manifest assinado, seja de que ramo for (`main` ou `edupode`). Uma versão nova instala-se sozinha quando o jogo não está a correr, e só se a assinatura e o SHA-256 baterem certo.<br>Isto e a partilha de hardware (opcional) são o único tráfego de rede do launcher. |
+| **Logs do jogo (enviadas)** | **Ligadas por defeito** (0.3.35). Quando o jogo fecha: um resumo (hardware, predefinição, opções, quanto tempo correu, como acabou) e o fim da log, sem o nome de utilizador nos caminhos, para a mesma caixa privada do Enviar erros, lida pelo edupode e pela equipa do projeto. Nunca os teus ficheiros, saves nem IP.<br>Mostrado uma vez antes de um jogo, com o que é enviado e porquê. Desliga lá ou em Hardware e ID: uma janela diz porque ajuda, e o **Desligar mesmo assim** fica ativo ao fim de 5 segundos. Quem já tinha dito não continua desligado. |
+| **Atualizações** | Verifica o GitHub ao abrir e **de 5 em 5 minutos**: a release mais recente do repositório com um manifest assinado, seja de que ramo for (`main` ou `edupode`). Uma versão nova instala-se sozinha quando o jogo não está a correr, e só se a assinatura e o SHA-256 baterem certo.<br>Isto, a partilha de hardware (opcional) e as logs do jogo são o único tráfego de rede do launcher. |
 | **Overlay de FPS (F3)** | FPS agora, média do último minuto (AVG 1M), média desde o início (ALL), o pior meio segundo (LOW), tempo por frame, draws, VRAM e RAM. |
 
 ### Logs e erros

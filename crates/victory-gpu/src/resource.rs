@@ -393,8 +393,8 @@ pub(crate) static TWINS: [std::sync::atomic::AtomicU64; 4] =
 /// depth plane was used in the list that had written its twin, before the
 /// pass (which runs when the list closes).
 #[cfg(windows)]
-pub(crate) static PLANES: [std::sync::atomic::AtomicU64; 3] =
-    [const { std::sync::atomic::AtomicU64::new(0) }; 3];
+pub(crate) static PLANES: [std::sync::atomic::AtomicU64; 4] =
+    [const { std::sync::atomic::AtomicU64::new(0) }; 4];
 
 /// The colour twin of title texture `this`, if it has one.
 #[cfg(windows)]

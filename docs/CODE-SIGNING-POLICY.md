@@ -38,8 +38,9 @@ the user or the person installing or operating it. In detail:
 - **Updates:** the launcher asks GitHub for the newest release (public release list, no personal data).
 - **Hardware sharing** (off until the player turns it on): graphics card, processor, RAM, motherboard model,
   Windows version, disk type, laptop or not, and a hardware ID. At most once a day.
-- **Game logs** (asked once, off unless the player says yes): when the game closes, a summary and the end of
-  that game's log, with the user name taken out of every path.
+- **Game logs** (on by default since 0.3.35, shown once before a game with what is sent and why; off for good
+  once the player turns them off, also for anyone who said no before): when the game closes, a summary and the
+  end of that game's log, with the user name taken out of every path.
 - **Send errors:** only when the player presses the button.
 
 All three go to a Cloudflare Worker ([`server/hardware-worker`](../server/hardware-worker)) that only takes data

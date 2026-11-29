@@ -87,6 +87,10 @@ included.**
   component-start stops are stepped over at three places; logs and reports name the victory.exe that started.
 - **0.3.25:** the launcher puts back the victory.exe its own update brought when another one is in place; reports
   list the game's folder (names and sizes) and each game's summary has a line about it.
+- **0.3.26:** DLAA runs as DLSS quality (at the output's own size the game ran out of its render-target memory and
+  closed a second in); a warning for an incomplete game folder; a language picker with Spanish, translations as files.
+- **0.3.27:** the game's own shadows and far detail made lighter on Ultra Low and Modest PC (VIctory-Hydra), and on any
+  preset with "Lighter game detail"; Recommended is "Beefy PC mode"; Deutsch, Italiano, Русский; `docs/PLANO.md`, `scripts/report-stats.py`.
 - **Less churn:** a list's upload buffers are reused instead of one new buffer per copy (about 700 a second before).
 - **Launcher:** themes (Plum, Midnight, Vice, Graphite, Daylight) and a cleaner Play page; the first start of a new
   `victory.exe` warms up and starts again once, by itself.
@@ -106,6 +110,51 @@ The engine every card plays with by default. Measured on the author's RTX 5070 T
 | Crowds and fights | 10-15 FPS | **14-17 FPS** |
 | Cutscenes / menus | ~26 / 30-33 FPS | **35-38 / 60 FPS** |
 | Long sessions | | **missions without crashes** |
+
+## What comes next
+
+The plan, in Portuguese: [docs/PLANO.md](docs/PLANO.md). A world frame here takes 104-120 ms, 68-77 of them preparing
+on the processor and 0 waiting for the card, so the next releases go after that: changes measured in other forks and
+upstream pull requests, one at a time, each off by default until the players' reports confirm it
+(`scripts/report-stats.py`). First measured: `VICTORY_BURY_ASIDE=1`, which lets a thread of its own drop the host
+objects the relay used to drop while landing (B1 in the plan). A first measurement said it made things worse, but it averaged in
+the 2-3 minutes of loading, which vary from run to run; measured again, it stays off until then.
+
+**0.3.28: every preset brought up to date.** The players' reports showed the graphics card waiting 20-210 ms a frame
+on the weak presets, against 0-3 on Beefy PC mode with cards of the same memory. Two old settings were the cause,
+measured one at a time on an RTX 5070 Ti laptop: the game's buffers kept off the card (the shaders read them over the
+bus) and texture levels made on demand (thousands of textures half loaded for minutes). Ultra Low went from 7.3 to 28.7
+FPS, its slowest frames from 6.9 to 24.2, with every texture whole and 1.8 GB less video memory. **0.3.30: far fewer stutters.** The console's memory is mapped in 2 MB sections (`VICTORY_SECTION_MB=2`, RyanCase94,
+fxceless #1274, via sagouindupm/Mandy): driving in Beefy PC mode, 5-6 hitches over 150 ms a session instead of
+25-88, none of up to 2.4 s, the same FPS. Also in the engine, off until measured, from Mandy:
+`VICTORY_GPU_RO_SKIP=1` (mikael-jarvinen, VIctory-NVIDIA #1014) and `VICTORY_DEPTH_PLANE_NOW=1` (invismann,
+VIctory-NVIDIA #1018).
+
+**Saw a problem while playing? Mark it** (a beep, and a green RECORDED under the FPS): Numpad 1-9 (or Alt + 1-9) puts the moment into the game's log: 1 something
+drawn wrong, 2 textures, 3 low FPS near people, 4 stutter, 5 low FPS driving or flying, 6 sound, 7 controls, 8 stuck or a
+mission that fails, 9 anything else. The engine also notes hitches and FPS drops by itself, and the reports count it
+all by kind (the launcher's Controls page lists the keys).
+
+**0.3.31-0.3.34: the keys on screen.** Under the FPS, top left: F1 menu, F2 controls, F3 stats, F4 free mouse, F5 tips,
+and which keys you have on (on foot, or driving: the game opens in a boat with the keyboard on foot, so press Caps Lock
+or F for W to drive). Top right, what each mark key is for (the one just pressed in green); F2 lists every control
+there instead, F5 tips for when something does not work. The F3 panel lists the marks too. F4 lets the mouse go and
+takes it again, and the blue busy wheel held in the middle of the screen is gone (the window now asks Windows for a
+cursor). F1's SAVE AND RESTART NOW restarts the game itself, also with the AMD engine. The launcher checks for updates
+in both repositories and says when a 16 GB PC closed the game for lack of memory (RAM plus virtual memory).
+
+**0.3.35-0.3.36:** Caps Lock's light on is driving (a game opened with it on drives the boat with W at once). F1's DLSS,
+frame generation and frame rate cap are kept and apply at the next PLAY (the launcher used to leave them out). Game logs
+are on by default (see the table below).
+
+**0.3.37:** more CPU cores for everyone, by the PC's logical cores (three quarters, at least 4 left to the game, 2 to 24;
+it was half, at most 12, and only with More CPU cores): on an Ultra 9 275HX driving, 24.2 FPS in place of 23.4 and the
+slowest tenth of frames 23.6 in place of 19.3. Radeon RX 6000 and newer: AMD Fluid Motion Frames from the Setup page
+(AMD's ADLX, experimental, not yet tried on a Radeon by us).
+
+**0.3.38:** F5 is help with the controls, F6 questions and tips (FAQ). On Radeon, AMD Fluid Motion Frames is the automatic
+frame generation in place of VIctory 2X (6 of 13 Radeon games with VIctory 2X ended with the card removed); off until the
+player turns it on. 20 helper threads of 24 measured worse than 18, so three quarters with 4 left stays.
 
 ## Progress on PortWatch VI's scale
 
@@ -220,7 +269,8 @@ English by default, **Português** and **Français** in the side bar; this page 
 | **Integrated graphics** | Every adapter is read through DXGI. A PC with only integrated graphics (Intel Iris Xe / UHD) gets Ultra Low with the heavy options off and a warning before PLAY: a 4 GB+ graphics card is needed to run well. |
 | **Hardware & ID** | Your permanent ID (`VI-XXXX-XXXX`, from PC parts; it stays after reinstalling Windows) with a copy button, your hardware, and the engine choice. |
 | **Hardware sharing** | **Off by default.** When on, it sends **only hardware** (graphics card, processor, RAM, motherboard, Windows, disk type), at most once a day, to a write-only database only edupode can read.<br>It never sends logs, options, paths, names or your IP. The page shows exactly what is sent.<br>While it is off, the launcher asks before each game, explaining why it helps; **Don't ask again** ends that. Only the averages are public: [docs/HARDWARE-STATS.md](docs/HARDWARE-STATS.md), updated every 6 hours. |
-| **Updates** | Checks GitHub when the launcher opens and **every 5 minutes**: the newest release of the repository that carries a signed manifest, whatever branch it was cut from (`main` or `edupode`). A new version installs itself while the game is not running, and only when its signature and SHA-256 match.<br>This and the opt-in hardware report are the launcher's only network traffic. |
+| **Game logs (sent)** | **On by default** (0.3.35). When the game closes: a summary (hardware, preset, options, how long it ran, how it ended) and the end of its log, the user name taken out of every path, to the same private report box as Send errors, read by edupode and the project's team. Never your files, saves or IP.<br>Shown once before a game, with what is sent and why. Turn it off there or on Hardware & ID: a window says why it helps, and **Turn off anyway** can be pressed after 5 seconds. Anyone who said no before stays off. |
+| **Updates** | Checks GitHub when the launcher opens and **every 5 minutes**: the newest release of the repository that carries a signed manifest, whatever branch it was cut from (`main` or `edupode`). A new version installs itself while the game is not running, and only when its signature and SHA-256 match.<br>This, the opt-in hardware report and the game logs are the launcher's only network traffic. |
 | **FPS overlay (F3)** | FPS now, the last minute's average (AVG 1M), the whole run's (ALL), the worst half second (LOW), frame time, draws, video memory and RAM. |
 
 ### Logs and errors
@@ -232,7 +282,7 @@ English by default, **Português** and **Français** in the side bar; this page 
   2. Tick what happened (shaders not rendering, virtual memory not turning on, ...) and write a line.
   3. The launcher puts the right files in a zip on your Desktop, with your user name taken out of every path. It opens the folder and copies a short summary.
   4. Send it:
-     - **Send to edupode:** one click. A compact copy (summary, settings, the end of each log, your user name taken out) goes to a private report box on Cloudflare that only edupode can read; you get the report's number.
+     - **Send to edupode:** one click. A compact copy (summary, settings, the end of each log, your user name taken out) goes to a private report box on Cloudflare that edupode and the project's team (the collaborators of felicienradio/cold-project-vi) can read, each read recorded; you get the report's number.
      - **Open a GitHub issue:** a new [issue](https://github.com/edupode/cold-project-vi/issues) opens in your browser already filled in (hardware, what you ticked, your words). Drag the zip into it and press **Submit new issue** (a free GitHub account is needed).
      - **Discord:** send the zip in the **"Send bugs here please"** channel on [Discord](https://discord.gg/648WEXCAsZ).
 

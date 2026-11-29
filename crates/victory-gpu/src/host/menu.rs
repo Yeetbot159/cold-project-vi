@@ -243,15 +243,16 @@ fn by_launcher() -> bool {
     std::env::var_os("VICTORY_MENU_PLAY").is_none() && get("VICTORY_RESTART_EXIT").parse::<u32>().is_ok_and(|c| c > 1)
 }
 
-/// A choice the launcher owns on its Play page (the frame generation engine, the frame rate
-/// cap, MFG Unlocker): shown as it set it, not changed here. DLSS is changed here and the
-/// launcher applies it at the next PLAY; the frame generation multiplier here while frame
-/// generation runs (live, and the launcher keeps it), else the launcher's engine decides.
-/// Locked all together, changes made in F1 were refused while the start notice said "F1 MENU:
-/// 2X-6X", and players thought nothing saved (28/11/2026).
+/// A choice the launcher owns on its Play page (the frame generation engine, MFG Unlocker):
+/// shown as it set it, not changed here. DLSS and the frame rate cap are changed here and the
+/// launcher applies them at the next PLAY (from 0.3.36: before, it ignored them, Kpnc's "it did
+/// not save"); the frame generation multiplier here while frame generation runs (live, and the
+/// launcher keeps it), else the launcher's engine decides. Locked all together, changes made in
+/// F1 were refused while the start notice said "F1 MENU: 2X-6X", and players thought nothing
+/// saved (28/11/2026).
 fn locked(item: &Item) -> bool {
     by_launcher()
-        && (matches!(item.var, "VICTORY_MENU_FG_TYPE" | "VICTORY_MENU_FPS")
+        && (item.var == "VICTORY_MENU_FG_TYPE"
             || item.var == MFG
             || item.var == "VICTORY_MENU_FRAMEGEN" && !crate::streamline::framegen_live())
 }
@@ -557,6 +558,58 @@ fn fps_line_on() -> &'static AtomicBool {
     ON.get_or_init(|| AtomicBool::new(std::env::var_os("VICTORY_FPS_LINE").is_none_or(|v| v != "0")))
 }
 
+/// The list in the top right corner while the menu is closed: what each mark key is for (`super::marks`), the
+/// key just pressed in green. Shown with the frame-rate line.
+fn corner_list() -> Vec<Line> {
+    let shown = match super::marks::CORNER.load(Ordering::Relaxed) {
+        super::marks::CORNER_CONTROLS => Some(&super::marks::CONTROLS[..]),
+        super::marks::CORNER_HELP => Some(&super::marks::HELP[..]),
+        super::marks::CORNER_FAQ => Some(&super::marks::FAQ[..]),
+        _ => None,
+    };
+    if let Some(lines) = shown {
+        return lines
+            .iter()
+            .enumerate()
+            .map(|(i, text)| Line::plain(text, if i == 0 { Tone::White } else { Tone::Muted }, Tone::Black))
+            .collect();
+    }
+    super::marks::list()
+        .into_iter()
+        .map(|(text, just)| Line::plain(&text, if just { Tone::Live } else { Tone::Muted }, Tone::Black))
+        .collect()
+}
+
+/// The corner's lines while the menu is closed: the frame rate, and under it how to mark a problem (green
+/// "RECORDED" for a few seconds after a mark, `super::marks`).
+fn corner_lines() -> Option<Vec<Line>> {
+    let fps = fps_line()?;
+    let (mark, recorded) = super::marks::corner();
+    // The keyboard's scheme: the game opens in a boat, but the keyboard starts on foot (W walks, not drives).
+    let keys = if crate::KEYBOARD_DRIVING.load(Ordering::Relaxed) {
+        "KEYS: DRIVING (CAPS LOCK: ON FOOT)"
+    } else {
+        "KEYS: ON FOOT (CAPS LOCK: DRIVING)"
+    };
+    // The function keys, so players find the menu, the controls, the numbers and a free mouse.
+    let f_keys = if crate::MOUSE_FREE.load(Ordering::Relaxed) {
+        "F1 MENU  F2 CONTROLS  F3 STATS  F4 TAKE MOUSE  F5 HELP  F6 FAQ"
+    } else {
+        "F1 MENU  F2 CONTROLS  F3 STATS  F4 FREE MOUSE  F5 HELP  F6 FAQ"
+    };
+    Some(vec![
+        Line::plain(&fps, Tone::White, Tone::Black),
+        Line::plain(f_keys, Tone::Muted, Tone::Black),
+        Line::plain(keys, Tone::Muted, Tone::Black),
+        Line::plain(&mark, if recorded { Tone::Live } else { Tone::Muted }, Tone::Black),
+    ])
+}
+
+/// What the corner shows, to know when it changed.
+fn corner_key(lines: &[Line]) -> String {
+    lines.iter().map(|l| format!("{}|{:?}", l.text, l.fg.first())).collect::<Vec<_>>().join("\n")
+}
+
 /// That line: the frames rendered a second and, while frame generation shows more, those shown.
 fn fps_line() -> Option<String> {
     if !fps_line_on().load(Ordering::Relaxed) {
@@ -634,9 +687,9 @@ const fn size(scale: u32) -> (u32, u32) {
 }
 
 /// The tone of the box's pixel (`x`, `y`) of `w` by `h` (unscaled). The menu has a frame and its
-/// title bar reaches the top; a single line (the frame-rate line) has neither.
+/// title bar reaches the top; the corner's lines (on black: the frame rate and the marks line) have neither.
 fn tone_at(lines: &[Line], x: u32, y: u32, (w, h): (u32, u32)) -> Tone {
-    let boxed = lines.len() > 1;
+    let boxed = lines.first().is_some_and(|l| l.bg != Tone::Black);
     if boxed && (x == 0 || y == 0 || x + 1 == w || y + 1 == h) {
         return Tone::Border;
     }
@@ -1015,7 +1068,30 @@ impl Menu {
                 }
                 std::process::exit(code as i32);
             }
-            self.note = "SAVED. START THE LAUNCHER AGAIN YOURSELF".to_owned();
+            // No launcher watching for a code (another launcher, the AMD engine's start, a script): this
+            // victory.exe starts itself again with the same arguments and settings, then this run ends.
+            // ("SAVED. START THE LAUNCHER AGAIN YOURSELF" left players not knowing what to do, 29/11/2026.)
+            let again = std::env::current_exe().and_then(|exe| {
+                std::process::Command::new(exe)
+                    .args(std::env::args_os().skip(1))
+                    .env("VICTORY_PRELOAD", if preload { "1" } else { "0" })
+                    .spawn()
+            });
+            match again {
+                Ok(_) => {
+                    tracing::info!(preload, "settings menu: started this victory.exe again");
+                    // SAFETY: this process, with nothing of its own left to save.
+                    unsafe {
+                        use windows_sys::Win32::System::Threading::{GetCurrentProcess, TerminateProcess};
+                        TerminateProcess(GetCurrentProcess(), 0);
+                    }
+                    std::process::exit(0);
+                }
+                Err(e) => {
+                    tracing::warn!(error = %e, "settings menu: could not start again");
+                    self.note = "SAVED. CLOSE THE GAME AND PRESS PLAY AGAIN".to_owned();
+                }
+            }
             return;
         };
         let play = play.to_string_lossy().replace('\'', "''");
@@ -1251,12 +1327,21 @@ impl Menu {
         if self.failed {
             return;
         }
-        // Closed: the frame-rate line in the top left corner, if it is wanted and there is a rate.
+        // Closed: the frame-rate line in the top left corner, if it is wanted and there is a rate, and under it
+        // how to mark a problem.
         let open = Self::open();
-        let line = if open { None } else { fps_line() };
-        if !open && line.is_none() {
+        let corner = if open { None } else { corner_lines() };
+        if !open && corner.is_none() {
             return;
         }
+        // The top right list, painted below the corner's lines in the same picture and copied apart.
+        let marks_list = if corner.is_some() { corner_list() } else { Vec::new() };
+        let left_lines = corner.as_ref().map_or(0, Vec::len);
+        let corner = corner.map(|mut c| {
+            c.extend(marks_list.iter().cloned());
+            c
+        });
+        let line = corner.as_deref().map(corner_key);
         // Our own copies are not part of a recorded frame (the recorder is in diagnostics builds).
         #[cfg(feature = "diagnostics")]
         let _ours = crate::replay::record::unrecorded();
@@ -1271,17 +1356,29 @@ impl Menu {
             self.painted = line.clone();
             self.changed = true;
         }
-        let lines = if self.changed { Some(line.as_ref().map_or_else(|| self.rows(), |l| vec![Line::plain(l, Tone::White, Tone::Black)])) } else { None };
+        let lines = if self.changed { Some(corner.clone().unwrap_or_else(|| self.rows())) } else { None };
         let Some(buffers) = &mut self.buffers else { return };
         if let Some(lines) = lines {
             self.changed = false;
             buffers.write(&lines);
         }
-        // The whole box in the middle, or of it the first line's part in the corner.
-        let (w, h) = match &line {
-            Some(l) => ((l.len() as u32 * CELL.0 + 2 * RIM) * scale, (CELL.1 + 2 * RIM) * scale),
+        // The whole box in the middle, or of it the corner lines' part.
+        let (w, h) = match &corner {
+            Some(c) => {
+                let left = &c[..left_lines];
+                let longest = left.iter().map(|l| l.text.len()).max().unwrap_or(0) as u32;
+                ((longest * CELL.0 + 2 * RIM) * scale, (RIM + left.len() as u32 * CELL.1) * scale)
+            }
             None => size(scale),
         };
+        // The list's part of the picture: its lines start after the left ones (two blank dot rows above them).
+        let list_part = (!marks_list.is_empty()).then(|| {
+            let longest = marks_list.iter().map(|l| l.text.len()).max().unwrap_or(0) as u32;
+            let top = (RIM + left_lines as u32 * CELL.1 - 2) * scale;
+            let lw = ((longest * CELL.0 + 2 * RIM) * scale).min(width);
+            let lh = ((marks_list.len() as u32 * CELL.1 + 2 + RIM) * scale).min(height);
+            (top, lw, lh)
+        });
         let (w, h) = (w.min(width), h.min(height));
         let (x, y) = if line.is_some() { (0, 0) } else { ((width - w) / 2, (height - h) / 2) };
         let list = &list.list;
@@ -1311,6 +1408,16 @@ impl Menu {
             };
             let part = D3D12_BOX { left: 0, top: 0, front: 0, right: w, bottom: h, back: 1 };
             list.CopyTextureRegion(&to, x, y, 0, &from, Some(&part));
+            // The list in the top right corner, when it fits beside the left lines.
+            // (At the picture's own right edge: `width` is the output mode's, which a borderless window at the
+            // screen's size is wider than.)
+            let back_width = (back.GetDesc().Width as u32).max(width);
+            if let Some((top, lw, lh)) = list_part
+                && lw + w <= back_width
+            {
+                let part = D3D12_BOX { left: 0, top, front: 0, right: lw, bottom: top + lh, back: 1 };
+                list.CopyTextureRegion(&to, back_width - lw, 0, 0, &from, Some(&part));
+            }
         }
     }
 }

@@ -231,6 +231,8 @@ namespace VIctoryLauncher
         // ---------------------------------------------------------------- what is ready
         // Checked on a worker thread every few seconds; the window shows the result (Refresh2).
         volatile string exeProblem;
+        // An incomplete copy of the game (Setup.cs, IncompleteDump): PLAY asks, it does not refuse.
+        volatile string dumpWarning;
         volatile int shaderFiles;
         volatile bool pagefileOk = true, powerOk = true, gpuPrefOk = true, shadersOk = true;
         bool warnedThisSession;
@@ -252,6 +254,7 @@ namespace VIctoryLauncher
             string game = null;
             Invoke(new Action(() => game = GameExe));
             exeProblem = ExeProblem(game);
+            dumpWarning = exeProblem == null && game != null && File.Exists(game) ? IncompleteDump(Path.GetDirectoryName(game)) : null;
             // Folder by folder (Setup.cs, CountUpTo): one entry renamed mid-walk no longer makes it 0.
             shaderFiles = CountUpTo(Path.Combine(ActiveCacheDir, "shaders"), int.MaxValue);
             shadersOk = ShadersReady();
@@ -399,19 +402,42 @@ namespace VIctoryLauncher
         // ("not enough memory resources", 0x8007000E) and the window stays white.
         const double GameCommitGb = 24;
 
+        // On PCs of 24 GB of RAM or less the game also grows while it plays: 18 games in 0.3.25's reports, all on
+        // 15-24 GB PCs, ended 1.4-7.6 minutes in with "memory allocation of ... bytes failed" (fail-fast
+        // 0xC0000409), Windows having nothing more to promise. Those PCs are asked for 32 GB.
+        double GameCommitNeededGb { get { return ramGb > 0 && ramGb <= 24.5 ? 32 : GameCommitGb; } }
+
         bool EnoughMemory()
         {
+            var need = GameCommitNeededGb;
             var now = CommitFreeGb();
-            if (now < 0 || now >= GameCommitGb) return true;
+            if (now < 0 || now >= need) return true;
             var free = now + PagefileGrowthGb();
-            if (free >= GameCommitGb) return true;
+            if (free >= need) return true;
             var ask = string.Format(L("Windows can only promise {0:0.0} GB more memory (RAM plus virtual memory); the game needs about {1:0} GB as it starts. With less, its window stays white.\r\n\r\n" +
                                       "•  Close apps (Performance page: what holds memory).\r\n•  Let Windows manage virtual memory (Setup), then restart the PC.\r\n\r\nPlay anyway?",
                                       "O Windows so pode prometer mais {0:0.0} GB de memoria (RAM mais memoria virtual); o jogo precisa de cerca de {1:0} GB ao arrancar. Com menos, a janela fica branca.\r\n\r\n" +
                                       "•  Fecha apps (pagina Desempenho: o que ocupa memoria).\r\n•  Deixa o Windows gerir a memoria virtual (Preparar) e reinicia o PC.\r\n\r\nJogar na mesma?",
                                       "Windows ne peut garantir que {0:0.0} Go de mémoire en plus (RAM et mémoire virtuelle) ; le jeu a besoin d'environ {1:0} Go au démarrage. Avec moins, sa fenêtre reste blanche.\r\n\r\n" +
-                                      "•  Ferme des applis (page Performances : ce qui occupe la mémoire).\r\n•  Laisse Windows gérer la mémoire virtuelle (Installation), puis redémarre le PC.\r\n\r\nJouer quand même ?"), free, GameCommitGb);
+                                      "•  Ferme des applis (page Performances : ce qui occupe la mémoire).\r\n•  Laisse Windows gérer la mémoire virtuelle (Installation), puis redémarre le PC.\r\n\r\nJouer quand même ?"), free, need);
             return MessageBox.Show(this, ask, "Julia's Launcher", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes;
+        }
+
+        // Whether the game ended because Windows had no more memory to give (RAM plus virtual memory): the
+        // engine's last words are "memory allocation of N bytes failed" (or LLVM's "out of memory").
+        internal static bool RanOutOfMemory(string log)
+        {
+            if (string.IsNullOrEmpty(log) || !File.Exists(log)) return false;
+            try
+            {
+                using (var f = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    if (f.Length > 64 << 10) f.Seek(-(64 << 10), SeekOrigin.End);
+                    var tail = new StreamReader(f).ReadToEnd();
+                    return tail.Contains("memory allocation of") || tail.Contains("LLVM ERROR: out of memory");
+                }
+            }
+            catch (Exception) { return false; }
         }
 
         // Reads the session's log for the first minute: when the game cannot start (no D3D12 device,

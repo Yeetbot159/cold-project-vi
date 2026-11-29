@@ -25,6 +25,12 @@ mod compose;
 pub mod console;
 #[cfg(all(windows, feature = "diagnostics"))]
 mod copystat;
+
+/// mimalloc in place of Windows' heap (the mimalloc feature). Diagnostics builds count every allocation and pass
+/// them on to it (copystat).
+#[cfg(all(feature = "mimalloc", not(all(windows, feature = "diagnostics"))))]
+#[global_allocator]
+static HEAP: mimalloc::MiMalloc = mimalloc::MiMalloc;
 #[cfg(all(windows, feature = "diagnostics"))]
 mod faultbook;
 #[cfg(windows)]
@@ -53,6 +59,11 @@ mod heap_marks;
 /// The F1 settings menu is shown (`host/menu.rs`): the title gets no keyboard meanwhile
 /// (read by the input module).
 pub static SETTINGS_MENU_OPEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The keyboard's scheme (the input module's, switched by F and Caps Lock): driving (W the throttle) or on foot.
+/// Shown under the frame rate, so a player who starts in a vehicle knows Caps Lock makes W drive.
+pub static KEYBOARD_DRIVING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The mouse is not taken by the game (F4, Alt, or not clicked in yet): a free cursor. Shown in the corner.
+pub static MOUSE_FREE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 #[cfg(windows)]
 mod indirect;
 #[cfg(windows)]
@@ -141,6 +152,8 @@ pub fn frames_begun() -> u64 {
 }
 #[cfg(windows)]
 pub use inplace::{title_memory_freeing, title_memory_section, title_memory_section_gone, title_memory_view};
+#[cfg(windows)]
+pub use shadow::{gpu_ro_skip, title_memory_gpu_readonly, title_memory_gpu_writable};
 #[cfg(windows)]
 pub use shadow::title_memory_write_combined;
 #[cfg(windows)]
