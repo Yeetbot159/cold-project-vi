@@ -155,6 +155,9 @@ metade em muitos PCs e fica desligada, o FIX STRETCHED FACES do F1 liga-a. Um mo
 
 **0.3.45:** F2, F5 e F6 mostram as listas com o painel F3 aberto (fecha-o) ou a linha de FPS desligada.
 
+**0.3.46:** PCs com menos de 24 GB de RAM: as cópias da memória do jogo na memória da placa (ReBAR, placas de 10 GB+)
+e menos buffers feitos de antemão: até 1,6 GB a menos de memória do PC emprestada à placa, mesma imagem e FPS.
+
 ## Progresso na escala do PortWatch VI
 
 **Cerca de 79 %** (27/11/2026: o portátil do autor, RTX 5070 Ti, e jogadores com 30 fps estáveis). A escala do PortWatch: até 50 %,

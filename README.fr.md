@@ -157,6 +157,9 @@ FPS par deux sur beaucoup de PC et est coupée, le FIX STRETCHED FACES du F1 la 
 
 **0.3.45 :** F2, F5 et F6 montrent leurs listes avec le panneau F3 ouvert (il se ferme) ou la ligne de FPS coupée.
 
+**0.3.46 :** PC avec moins de 24 Go de RAM : les copies de la mémoire du jeu dans la mémoire de la carte (ReBAR, cartes
+de 10 Go+) et moins de tampons préparés : jusqu'à 1,6 Go de mémoire du PC prêtée à la carte en moins, même image et FPS.
+
 ## Progression sur l'échelle de PortWatch VI
 
 **Environ 79 %** (27/11/2026 : le portable de l'auteur, RTX 5070 Ti, et des joueurs à 30 fps stables). L'échelle de PortWatch :

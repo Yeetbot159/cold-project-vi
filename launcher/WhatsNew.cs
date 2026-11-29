@@ -19,6 +19,9 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.46",
+            "  •  PCs with 16 GB of RAM: up to 1.6 GB less of the PC's memory lent to the card, fewer out-of-memory stops (0x8007000E), same picture and FPS.",
+            "",
             "IN 0.3.45",
             "  •  F2, F5 and F6 show their lists with the F3 panel open (it closes) or the FPS line off: F6 did nothing for players with the Diagnostics Overlay on.",
             "",
@@ -216,6 +219,9 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.46",
+            "  •  PCs com 16 GB de RAM: ate 1,6 GB a menos de memoria do PC emprestada a placa, menos paragens por falta de memoria (0x8007000E), mesma imagem e FPS.",
+            "",
             "NA 0.3.45",
             "  •  F2, F5 e F6 mostram as listas com o painel F3 aberto (fecha-o) ou a linha de FPS desligada: o F6 nao fazia nada com o Diagnostics Overlay ligado.",
             "",
@@ -413,6 +419,9 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.46",
+            "  •  PC avec 16 Go de RAM : jusqu'à 1,6 Go de mémoire du PC prêtée à la carte en moins, moins d'arrêts par manque de mémoire (0x8007000E), même image et FPS.",
+            "",
             "DANS LA 0.3.45",
             "  •  F2, F5 et F6 montrent leurs listes avec le panneau F3 ouvert (il se ferme) ou la ligne de FPS coupée : F6 ne faisait rien avec le Diagnostics Overlay.",
             "",
