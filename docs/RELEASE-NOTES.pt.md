@@ -1,5 +1,6 @@
-Julia's Launcher 0.3.33: sem a rodinha de ocupado no meio, as teclas no ecra (F1 menu, F2 controlos, F3 numeros, F4 rato livre), e tudo desde a 0.3.28: muito menos engasgos, todos os presets atualizados (cerca de 4x os FPS no Ultra baixo), marcas de problemas, os crashes dos PCs de 16 GB avisados, updates dos dois repositorios.
+Julia's Launcher 0.3.34: sem a rodinha de ocupado no meio, as teclas no ecra (F1 menu, F2 controlos, F3 numeros, F4 rato livre, F5 dicas), e tudo desde a 0.3.28: muito menos engasgos, todos os presets atualizados (cerca de 4x os FPS no Ultra baixo), marcas de problemas, os crashes dos PCs de 16 GB avisados, updates dos dois repositorios.
 
+- F5: dicas para quando algo nao funciona, no canto superior direito (o W nao conduz: Caps Lock; rato preso: F4; FPS baixos; texturas pretas; marcar um problema; definicoes do F1; comando; jogo congelado ou que fechou).
 - Acabou a rodinha azul de ocupado presa no meio do ecra: a janela do jogo nunca pedia um cursor, e o Windows ficava com o de ocupado do arranque (IDC_WAIT, lido com GetCursorInfo). Agora sem cursor enquanto o jogo tem o rato, a seta quando esta livre (F4).
 - No canto superior esquerdo do jogo, por baixo dos FPS: F1 menu, F2 controlos, F3 numeros, F4 rato livre, e que teclas tens ligadas (a pe, ou a conduzir: o jogo abre num barco com o teclado a pe, onde o W nao conduz; o Caps Lock ou o F trocam).
 - O F4 solta o rato (um cursor livre para os menus do jogo ou outra janela) e volta a prende-lo. O cursor ficava preso no meio sem saida a nao ser o Alt.

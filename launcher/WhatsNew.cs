@@ -19,6 +19,9 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.34",
+            "  •  F5: tips for when something does not work (W does not drive, mouse stuck, low FPS, black textures, a frozen game).",
+            "",
             "IN 0.3.33",
             "  •  No more blue busy wheel in the middle of the screen: no cursor while the game has the mouse, the arrow with F4.",
             "",
@@ -172,6 +175,9 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.34",
+            "  •  F5: dicas para quando algo nao funciona (o W nao conduz, rato preso, FPS baixos, texturas pretas, jogo congelado).",
+            "",
             "NA 0.3.33",
             "  •  Acabou a rodinha azul de ocupado no meio do ecra: sem cursor enquanto o jogo tem o rato, a seta com o F4.",
             "",
@@ -325,6 +331,9 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.34",
+            "  •  F5 : des conseils quand quelque chose ne marche pas (W ne conduit pas, souris bloquée, FPS bas, textures noires, jeu figé).",
+            "",
             "DANS LA 0.3.33",
             "  •  Fini la roue bleue d'attente au milieu de l'écran : pas de curseur quand le jeu a la souris, la flèche avec F4.",
             "",

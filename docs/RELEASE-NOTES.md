@@ -1,5 +1,6 @@
-Julia's Launcher 0.3.33: no more busy wheel in the middle, the keys on screen (F1 menu, F2 controls, F3 stats, F4 free mouse), and everything since 0.3.28: far fewer stutters, every preset brought up to date (about 4x the FPS on Ultra Low), problem marks, the crashes of 16 GB PCs warned about, updates from both repositories.
+Julia's Launcher 0.3.34: no more busy wheel in the middle, the keys on screen (F1 menu, F2 controls, F3 stats, F4 free mouse, F5 tips), and everything since 0.3.28: far fewer stutters, every preset brought up to date (about 4x the FPS on Ultra Low), problem marks, the crashes of 16 GB PCs warned about, updates from both repositories.
 
+- F5: tips for when something does not work, in the top right corner (W does not drive: Caps Lock; mouse stuck: F4; low FPS; black textures; marking a problem; F1's settings; a pad; a frozen or crashed game).
 - No more blue busy wheel held in the middle of the screen: the game's window never asked for a cursor, so Windows kept the busy one of the start (IDC_WAIT, read with GetCursorInfo). Now no cursor while the game has the mouse, the arrow while it is free (F4).
 - In the game's top left, under the FPS: F1 menu, F2 controls, F3 stats, F4 free mouse, and which keys you have on (on foot, or driving: the game opens in a boat with the keyboard on foot, where W does not drive; Caps Lock or F switches).
 - F4 lets the mouse go (a free cursor for the game's menus or another window) and takes it again. The cursor was held in the middle with no way out but Alt.

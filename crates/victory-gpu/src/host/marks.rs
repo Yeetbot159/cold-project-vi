@@ -76,6 +76,26 @@ static STATE: Mutex<Option<State>> = Mutex::new(None);
 static KEYS_STARTED: AtomicBool = AtomicBool::new(false);
 /// F2: the controls are listed in the top right corner, in place of the marks.
 pub(super) static CONTROLS_SHOWN: AtomicBool = AtomicBool::new(false);
+/// F5: tips for when something does not work, in the same corner.
+pub(super) static TIPS_SHOWN: AtomicBool = AtomicBool::new(false);
+
+/// What to do when something does not work (F5), the commonest questions of the players' reports and Discord.
+pub(super) const TIPS: [&str; 14] = [
+    "TIPS (F5 TO CLOSE)",
+    "W DOES NOT DRIVE: CAPS LOCK",
+    "MOUSE STUCK OR HIDDEN: F4",
+    "WHICH KEY DOES WHAT: F2",
+    "LOW FPS: A LIGHTER PRESET IN",
+    "  THE LAUNCHER, CLOSE OTHER APPS",
+    "BLACK TEXTURES: WAIT A FEW SECONDS",
+    "SEE SOMETHING WRONG: PRESS 1-9",
+    "  (IT GOES INTO THE LOG FOR US)",
+    "SETTINGS: F1, SAVE AND RESTART NOW",
+    "NO PAD: PLUG IT IN BEFORE PLAY",
+    "FROZEN: WAIT 30 S, THEN ALT+F4",
+    "CRASHED: THE LAUNCHER SENDS THE",
+    "  LOG, TELL US ON DISCORD",
+];
 
 /// The keyboard and mouse controls, as the input module lays them out (`victory-hle` gameinput.rs).
 pub(super) const CONTROLS: [&str; 13] = [
@@ -165,15 +185,20 @@ fn mark(s: &mut State, i: usize, now: Instant) {
 fn watch_keys() {
     let mut keys = [false; 9];
     let mut said_not_in_front = false;
-    let mut f2 = false;
+    let (mut f2, mut f5) = (false, false);
     loop {
         std::thread::sleep(KEYS_EVERY);
-        // F2: the controls list, shown and hidden.
+        // F2: the controls list, F5 the tips, shown and hidden; one at a time in the corner.
         let f2_now = down(0x71) && ours_in_front();
-        if f2_now && !f2 {
-            CONTROLS_SHOWN.fetch_xor(true, Ordering::Relaxed);
+        if f2_now && !f2 && !CONTROLS_SHOWN.fetch_xor(true, Ordering::Relaxed) {
+            TIPS_SHOWN.store(false, Ordering::Relaxed);
         }
         f2 = f2_now;
+        let f5_now = down(0x74) && ours_in_front();
+        if f5_now && !f5 && !TIPS_SHOWN.fetch_xor(true, Ordering::Relaxed) {
+            CONTROLS_SHOWN.store(false, Ordering::Relaxed);
+        }
+        f5 = f5_now;
         let alt = down(VK_MENU);
         for i in 0..9u16 {
             let pressed = down(VK_NUMPAD1 + i) || (alt && down(u16::from(b'1') + i));
@@ -334,7 +359,7 @@ mod tests {
 
     #[test]
     fn the_controls_fit_the_corner() {
-        for line in CONTROLS {
+        for line in CONTROLS.iter().chain(&TIPS) {
             assert!(line.len() <= 40, "{line}");
         }
     }
