@@ -4,12 +4,12 @@
 🩹 **Laptops:** the game no longer stops in its first second with Windows scaling on.
 🧊 **Far fewer stutters:** 5-6 short hitches a session instead of 25-88, and no more freezes of up to 2 seconds.
 ☀️ **F1 RAY TRACING works now:** better light, about a third fewer FPS (strong PCs).
+📊 **F3 graphs:** FPS, CPU, RAM and VRAM over 2 minutes, free RAM.
 
 **New**
 ⌨️ **The keys on screen:** F1 menu, F2 controls, F3 stats, **F4 frees the mouse**, **F5 help with the controls**, **F6 FAQ and tips**, **F7 hides the list** (no more cursor stuck in the middle), and which keys you have on: **Caps Lock's light on = driving**, so W drives the boat at the start.
 🧵 **More CPU cores** for everyone, by how many your PC has: fewer slow frames. 🔴 **Radeon:** AMD Fluid Motion Frames is the automatic frame generation (turn it on, Play page).
 ⚙️ **F1's settings are kept now:** DLSS, frame generation and the frame rate cap you change in F1 apply at the next PLAY.
-🎯 **Mark a problem:** Numpad 1-9; a green **RECORDED** says it went into the log for us.
 📨 **Game logs on by default:** a summary and the end of the log when the game closes (no user name, files, saves or IP), so we see what breaks. Off on Hardware & ID.
 
 **Install**

@@ -147,6 +147,9 @@ pretas ou só com olhos e dentes.
 **0.3.42:** o RAY TRACING do F1 corre as passagens com raios do jogo (as pipelines delas já não são saltadas): melhor
 luz, cerca de um terço menos FPS. Um relatório de crash diz as pipelines a ser feitas (a paragem das RX 9070 XT / 9060 XT).
 
+**0.3.43:** o painel F3 mostra o CPU do jogo e do PC, a RAM livre, o commit restante e gráficos de 2 minutos de FPS,
+CPU, RAM e VRAM (tikD1337).
+
 ## Progresso na escala do PortWatch VI
 
 **Cerca de 79 %** (27/11/2026: o portátil do autor, RTX 5070 Ti, e jogadores com 30 fps estáveis). A escala do PortWatch: até 50 %,

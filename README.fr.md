@@ -149,6 +149,9 @@ plus en confettis, noirs ou avec seulement les yeux et les dents.
 **0.3.42 :** le RAY TRACING du F1 exécute les passes en rayons du jeu (leurs pipelines ne sont plus sautées) : meilleure
 lumière, environ un tiers de FPS en moins. Un rapport de plantage nomme les pipelines en cours (l'arrêt des RX 9070 XT / 9060 XT).
 
+**0.3.43 :** le panneau F3 montre le CPU du jeu et du PC, la RAM libre, le commit restant et des graphiques de 2 minutes
+de FPS, CPU, RAM et VRAM (tikD1337).
+
 ## Progression sur l'échelle de PortWatch VI
 
 **Environ 79 %** (27/11/2026 : le portable de l'auteur, RTX 5070 Ti, et des joueurs à 30 fps stables). L'échelle de PortWatch :

@@ -1,4 +1,4 @@
-## Julia's Launcher 0.3.42 já saiu 🚀
+## Julia's Launcher 0.3.43 já saiu 🚀
 
 **Fluido, mais FPS, texturas que carregam**
 🧑 **Personagens corrigidas:** acabaram as caras e braços esticados ("esparguete") nas cutscenes, as caras em pontinhos coloridos ou só com olhos e dentes; cabelo e barbas inteiros.
@@ -6,6 +6,7 @@
 ⚡ **Todos os presets atualizados.** Duas definições antigas travavam os presets fracos: os buffers do jogo fora da placa gráfica, e texturas carregadas só em parte. **O Ultra baixo passou de 7 para 28 FPS** no mesmo PC, com todas as texturas inteiras e menos VRAM e RAM.
 
 **Novo**
+📊 **Gráficos no F3:** FPS, CPU, RAM e VRAM dos últimos 2 minutos, e a RAM livre do PC.
 ☀️ **O RAY TRACING do F1 funciona mesmo agora:** melhor luz e sombras, cerca de um terço menos FPS (para PCs fortes).
 🩹 **Portáteis:** o jogo já não para no primeiro segundo com a escala do Windows ligada.
 ⌨️ **As teclas no ecrã:** F1 menu, F2 controlos, F3 números, **F4 solta o rato**, **F5 ajuda com os controlos**, **F6 FAQ e dicas**, **F7 esconde a lista** (acabou o cursor e a rodinha azul presos no meio), e que teclas tens ligadas: **luz do Caps Lock acesa = a conduzir**, por isso o W conduz o barco do início.

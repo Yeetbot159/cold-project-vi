@@ -170,6 +170,9 @@ eyes and teeth.
 **0.3.42:** F1's RAY TRACING runs the title's ray-traced passes (their pipelines no longer skipped): better light,
 about a third fewer FPS. A crash report names the pipelines being made (the RX 9070 XT / 9060 XT stop in AMD's compiler).
 
+**0.3.43:** the F3 panel shows the game's and the PC's CPU, free RAM, commit left, and two-minute graphs of FPS, CPU,
+RAM and VRAM (tikD1337).
+
 ## Progress on PortWatch VI's scale
 
 **About 79 %** (27/11/2026: the author's RTX 5070 Ti laptop, and players reporting a steady 30 fps). PortWatch's scale: up to 50 %,

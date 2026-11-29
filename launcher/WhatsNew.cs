@@ -19,6 +19,9 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.43",
+            "  •  F3 panel: the game's and the PC's CPU, free RAM, commit left, and 2-minute graphs of FPS, CPU, RAM and VRAM.",
+            "",
             "IN 0.3.42",
             "  •  F1's RAY TRACING really runs now: better light and shadows, about a third fewer FPS (for strong PCs).",
             "  •  A crash inside the graphics driver says which shaders were being made (Radeon RX 9070 XT / 9060 XT).",
@@ -206,6 +209,9 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.43",
+            "  •  Painel F3: CPU do jogo e do PC, RAM livre, commit restante e graficos de 2 minutos de FPS, CPU, RAM e VRAM.",
+            "",
             "NA 0.3.42",
             "  •  O RAY TRACING do F1 funciona mesmo agora: melhor luz e sombras, cerca de um terco menos FPS (PCs fortes).",
             "  •  Um crash dentro do driver grafico diz que shaders estavam a ser feitos (Radeon RX 9070 XT / 9060 XT).",
@@ -393,6 +399,9 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.43",
+            "  •  Panneau F3 : CPU du jeu et du PC, RAM libre, commit restant, et graphiques de 2 minutes de FPS, CPU, RAM et VRAM.",
+            "",
             "DANS LA 0.3.42",
             "  •  Le RAY TRACING du F1 fonctionne vraiment : meilleure lumière et ombres, environ un tiers de FPS en moins (PC puissants).",
             "  •  Un plantage dans le pilote graphique dit quels shaders étaient en cours (Radeon RX 9070 XT / 9060 XT).",
