@@ -9,5 +9,5 @@
 📈 The engine also notes stutters and FPS drops by itself.
 
 **Install**
-🔄 On 0.3.x: nothing to do, it installs itself within 5 minutes while the game is closed.
+🔄 On 0.3.29 or newer: nothing to do, it installs itself within 5 minutes while the game is closed. On 0.3.28 or older: download it once (below); from then on updates come by themselves again.
 📥 New here or on an older launcher: download **VI-Setup-{version}.exe** from https://github.com/felicienradio/cold-project-vi/releases/latest and run it.

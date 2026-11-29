@@ -10,5 +10,5 @@
 📈 Le moteur note aussi tout seul les saccades et les chutes de FPS.
 
 **Installer**
-🔄 Sur la 0.3.x : rien à faire, elle s'installe toute seule en 5 minutes, jeu fermé.
+🔄 Sur la 0.3.29 ou plus récente : rien à faire, elle s'installe toute seule en 5 minutes, jeu fermé. Sur la 0.3.28 ou plus ancienne : télécharge-la une fois (ci-dessous) ; ensuite les mises à jour reviennent toutes seules.
 📥 Nouveau ou avec un ancien lanceur : télécharge **VI-Setup-0.3.31.exe** sur https://github.com/felicienradio/cold-project-vi/releases/latest et lance-le.

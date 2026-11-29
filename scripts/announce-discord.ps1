@@ -7,7 +7,7 @@
 # A new webhook: in Discord, the channel's settings > Integrations > Webhooks > New Webhook > Copy Webhook URL.
 # For the release workflow to post again by itself, give the signer the same address:
 #   cd server\release-signer; npx wrangler secret put DISCORD_WEBHOOK
-param([Parameter(Mandatory)][string]$Tag, [string]$Repo = 'edupode/cold-project-vi')
+param([Parameter(Mandatory)][string]$Tag, [string]$Repo = 'edupode/cold-project-vi', [string]$Ref = '')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $version = $Tag.TrimStart('v') -replace '-.*$', ''

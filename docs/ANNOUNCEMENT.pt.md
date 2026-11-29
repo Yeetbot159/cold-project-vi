@@ -10,5 +10,5 @@
 📈 O motor também anota sozinho os engasgos e as quedas de FPS.
 
 **Instalar**
-🔄 Na 0.3.x: nada a fazer, instala-se sozinha em 5 minutos com o jogo fechado.
+🔄 Na 0.3.29 ou mais nova: nada a fazer, instala-se sozinha em 5 minutos com o jogo fechado. Na 0.3.28 ou mais antiga: descarrega-a uma vez (abaixo); a partir daí os updates voltam a chegar sozinhos.
 📥 Novo ou com um launcher antigo: descarrega o **VI-Setup-0.3.31.exe** em https://github.com/felicienradio/cold-project-vi/releases/latest e abre-o.
