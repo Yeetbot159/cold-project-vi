@@ -7,8 +7,7 @@
 **Novo**
 ⌨️ **As teclas no ecrã:** F1 menu, F2 controlos, F3 números, **F4 solta o rato**, **F5 dicas se algo não funcionar** (acabou o cursor e a rodinha azul presos no meio), e que teclas tens ligadas: **luz do Caps Lock acesa = a conduzir**, por isso o W conduz o barco do início.
 🧠 **PCs de 16 GB:** o launcher avisa antes de jogares quando o Windows não consegue dar ao jogo memória para uma sessão inteira, e diz claramente se ela acabar.
-🎯 **Marca um problema enquanto jogas:** teclado numérico 1-9 (ou Alt + 1-9). Um **RECORDED** verde por baixo dos FPS diz que ficou no log do jogo, e os relatórios mostram-nos as piores zonas. As teclas estão na página Controlos do launcher.
-📈 O motor também anota sozinho os engasgos e as quedas de FPS.
+🎯 **Marca um problema enquanto jogas:** teclado numérico 1-9 (ou Alt + 1-9). Um **RECORDED** verde por baixo dos FPS diz que ficou no log do jogo, e os relatórios mostram-nos as piores zonas.
 📨 **As logs do jogo vêm agora ligadas:** quando o jogo fecha, um resumo e o fim da log (sem o nome de utilizador, nunca os teus ficheiros, saves nem IP), para vermos o que corre mal em PCs que não temos. Podes desligá-las em Hardware e ID.
 
 **Instalar**

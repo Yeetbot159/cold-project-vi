@@ -6,8 +6,7 @@
 **New**
 ⌨️ **The keys on screen:** F1 menu, F2 controls, F3 stats, **F4 frees the mouse**, **F5 tips if something does not work** (no more cursor or blue busy wheel stuck in the middle), and which keys you have on: **Caps Lock's light on = driving**, so W drives the boat at the start.
 🧠 **16 GB PCs:** the launcher now warns before you play when Windows cannot give the game enough memory for a whole session, and says so clearly if it runs out.
-🎯 **Mark a problem while playing:** Numpad 1-9 (or Alt + 1-9). A green **RECORDED** under the FPS says it went into the game's log, so the reports show us the worst places. The keys are on the launcher's Controls page.
-📈 The engine also notes stutters and FPS drops by itself.
+🎯 **Mark a problem while playing:** Numpad 1-9 (or Alt + 1-9). A green **RECORDED** under the FPS says it went into the game's log: the reports show us the worst places.
 📨 **Game logs are now on by default:** when the game closes, a summary and the end of its log (no user name, never your files, saves or IP), so we see what breaks on PCs we do not have. You can turn them off on Hardware & ID.
 
 **Install**
