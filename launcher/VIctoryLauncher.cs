@@ -2222,6 +2222,15 @@ namespace VIctoryLauncher
                     keys.Add(k);
                 }
                 MenuChoices(e, menu, applied, overrides, keys);
+                // F1's RAY TRACING: the title's ray-traced passes need their pipelines, which the launcher skips
+                // (scripts/rt_off_hashes.txt) and whose rays it makes miss (VICTORY_BVH_MISS); with the builder on
+                // they run. 0.3.41 on a 5070 Ti laptop: no draw dropped, the picture right, 11-16 FPS against ~17.
+                string rt;
+                if (e.TryGetValue("VICTORY_BVH_BUILDER", out rt) && rt == "1")
+                {
+                    e.Remove("VICTORY_SKIP_PIPELINES");
+                    e.Remove("VICTORY_BVH_MISS");
+                }
                 menuKeys = keys;
                 // Said again whenever what F1 changes is not what was said last (not only once per launcher).
                 var said = string.Join(" ", applied.ToArray()) + "|" + string.Join(";", overrides.ToArray());

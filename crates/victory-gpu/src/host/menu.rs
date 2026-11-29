@@ -173,8 +173,8 @@ const ITEMS: &[Item] = &[
         about: "A STAND-IN FOR RAY TRACED REFLECTIONS ON SHINY SURFACES." },
     Item { var: "VICTORY_AMBIENT_AIR", label: "FOG CAP", values: &[("1.5", "1.5"), ("1", "1"), ("2", "2"), ("", "NONE")], live: false,
         about: "HOW THICK THE FOG AND THE LIGHT IN THE AIR MAY GET. LOWER IS CLEARER." },
-    Item { var: "VICTORY_BVH_BUILDER", label: "RAY TRACING (SLOW, BROKEN)", values: UNSET_ON, live: false,
-        about: "THE GAME RAY TRACING. VERY SLOW AND STILL BROKEN: FOR TESTS ONLY." },
+    Item { var: "VICTORY_BVH_BUILDER", label: "RAY TRACING (SLOW)", values: UNSET_ON, live: false,
+        about: "THE GAME RAY TRACING: BETTER LIGHT AND SHADOWS, ABOUT A THIRD FEWER FPS. FOR STRONG PCS." },
     // On unless "0": a file saved by an earlier version holds an empty value (its OFF) or "1",
     // and both start it on, so nobody keeps it off from before by accident (2026-11-27).
     Item { var: "VICTORY_WATER_LIGHT", label: "WATER LIGHT", values: &[("", "ON"), ("0", "OFF")], live: false,
