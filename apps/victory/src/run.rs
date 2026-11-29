@@ -161,7 +161,17 @@ pub fn run(
             "upscaling      DLSS {}, FSR {}, frame generation {}{}",
             if available.dlss { "on" } else if asked.dlss { "asked, not available" } else { "off" },
             if available.fsr_upscale { "on" } else if asked.fsr { "asked, not available" } else { "off" },
-            if available.framegen { "on" } else if asked.framegen { "asked, not available" } else { "off" },
+            // Which frame generation runs, not only whether DLSS's does: on a Radeon AMD's is the
+            // one making frames, and this line said "off" while its context was made (2026-11-29).
+            if available.framegen {
+                "on (DLSS)"
+            } else if available.fsr_framegen {
+                "on (AMD's)"
+            } else if asked.framegen || asked.fsr_framegen {
+                "asked, not available"
+            } else {
+                "off"
+            },
             upscaler.map(|m| format!(", scene at the {} scale ({})", m.name(), m.scale())).unwrap_or_default()
         );
     }

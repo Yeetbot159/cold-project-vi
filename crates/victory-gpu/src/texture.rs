@@ -481,6 +481,21 @@ pub(crate) static UNLOCKED: [std::sync::atomic::AtomicU64; 4] = [const { std::sy
 /// one means the runtime is remapping through every refresh.
 pub(crate) static STRADDLED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
+/// One more straddled read, and the count said: the first names the guard (a
+/// session where it never fired says nothing about the rainbow textures; one
+/// where it did says where to look), then every thousandth, so a run that
+/// remaps constantly cannot flood the log.
+fn straddled() {
+    let n = STRADDLED.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+    if n == 1 {
+        tracing::info!(
+            "texture reads across a change of mapping: this one was thrown away and read again instead of uploaded half old and half new (the rainbow textures' guard); said once, then every 1000th"
+        );
+    } else if n % 1000 == 0 {
+        tracing::info!(straddled = n, "texture reads across a change of mapping so far: each thrown away and read again");
+    }
+}
+
 /// Since the last frame-rate line, exact refreshes (for a bake) that found
 /// the runtime remapping title memory ([`exact_unlocked`]): read whole
 /// through the kernel without waiting, and those that had to wait (a page
@@ -1737,7 +1752,7 @@ impl Staging {
                 }
                 ReadAgain::Again => crate::watch::change_over(),
                 ReadAgain::Wait => {
-                    STRADDLED.fetch_add(1, Relaxed);
+                    straddled();
                     return self.refresh_waiting(last, size);
                 }
             }
@@ -1835,7 +1850,7 @@ impl Staging {
             // zeros below, not a mixture with what the change put there.)
             if !steady {
                 got = 0;
-                STRADDLED.fetch_add(1, Relaxed);
+                straddled();
             }
             if got != 0 {
                 last.hash = Some(digest(read));
