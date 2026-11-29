@@ -834,6 +834,12 @@ pub(crate) mod host;
 pub mod known;
 #[cfg(windows)]
 mod library;
+
+/// The pipeline calls running now, by thread (for a crash report).
+#[cfg(windows)]
+pub fn calls_now() -> String {
+    library::calls_now()
+}
 #[cfg(windows)]
 mod make;
 #[cfg(windows)]

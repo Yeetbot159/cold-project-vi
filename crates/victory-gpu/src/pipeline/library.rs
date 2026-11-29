@@ -333,6 +333,31 @@ impl Drop for Call {
     }
 }
 
+/// For a crash report: the pipeline calls running now, by thread, with the
+/// shaders each makes. Read without waiting (the crashing thread may hold
+/// the lock): empty when it is held.
+///
+/// Why: Radeon RX 9070 XT / 9060 XT players stop after 6-9 minutes inside
+/// AMD's shader compiler (amdxc64.dll+0x861b9f, a read of 0x8), called from
+/// a pipeline creation; the report named no pipeline.
+pub(crate) fn calls_now() -> String {
+    use std::fmt::Write;
+    let Ok(calls) = CALLS.try_lock() else {
+        return String::new();
+    };
+    let now = crate::host::now_us();
+    let mut text = String::new();
+    for (thread, what, label, since) in calls.iter() {
+        let _ = write!(
+            text,
+            "{}thread {thread}: {what} {label} for {} ms",
+            if text.is_empty() { "" } else { "; " },
+            now.saturating_sub(*since) / 1000
+        );
+    }
+    text
+}
+
 /// For the report when the host device is removed: the library calls
 /// running at that moment, whether this run replaced the mapped file and
 /// let its pages go, and how many pages of the mapping read as zeros now.
@@ -571,6 +596,9 @@ pub(crate) fn pipeline(
     let wide = HSTRING::from(name);
     let Some(library) = library().filter(|_| !STATIC_SAMPLERS.get()) else {
         MADE.fetch_add(1, Ordering::Relaxed);
+        // Listed too, so a crash inside the driver's compiler names it
+        // ([`calls_now`]).
+        let _call = call("make", name);
         return create();
     };
     let began = std::time::Instant::now();

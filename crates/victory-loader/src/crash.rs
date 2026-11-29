@@ -47,6 +47,16 @@ static LOG: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new()
 
 /// Also appends every unhandled-exception report and panic to `file`, so a
 /// crash can be read after the console is gone.
+/// What else a crash report says: a function of a crate above this one (the
+/// pipelines being made, [`crash_note`]).
+static NOTE: std::sync::OnceLock<fn() -> String> = std::sync::OnceLock::new();
+
+/// Adds `note`'s text to every crash report, after the faulting thread's
+/// frames. It must not wait for a lock the crashing thread may hold.
+pub fn crash_note(note: fn() -> String) {
+    let _ = NOTE.set(note);
+}
+
 pub fn log_crashes_to(file: std::path::PathBuf) {
     if LOG.set(file).is_ok() {
         let print = std::panic::take_hook();
@@ -639,6 +649,14 @@ unsafe fn report(what: &str, info: *const EXCEPTION_POINTERS, to_file: bool) {
     ));
     for (i, pc) in unwind(*context).into_iter().enumerate() {
         line(format!("  #{i:<2} {}", locate(pc as usize)));
+    }
+    if let Some(note) = NOTE.get() {
+        let said = note();
+        if !said.is_empty() {
+            // SAFETY: a plain query.
+            let thread = unsafe { windows_sys::Win32::System::Threading::GetCurrentThreadId() };
+            line(format!("  this thread {thread}; pipelines being made: {said}"));
+        }
     }
     if to_file {
         let said = title_output();

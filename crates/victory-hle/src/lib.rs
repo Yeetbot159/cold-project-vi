@@ -37,6 +37,8 @@ pub use victory_gpu::probe as gpu_probe;
 
 #[cfg(windows)]
 pub use victory_gpu::pipeline::known as known_pipelines;
+#[cfg(windows)]
+pub use victory_gpu::pipeline::calls_now as pipeline_calls_now;
 
 use victory_loader::{ImportResolver, Provenance, Resolution};
 use victory_pe::ImportSymbol;
