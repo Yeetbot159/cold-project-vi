@@ -19,6 +19,9 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.33",
+            "  •  No more blue busy wheel in the middle of the screen: no cursor while the game has the mouse, the arrow with F4.",
+            "",
             "IN 0.3.32",
             "  •  In the game's top left: F1 menu, F2 controls, F3 stats, F4 free mouse, and which keys you have (on foot or driving).",
             "  •  F4 lets the mouse go (a free cursor for menus) and takes it again.",
@@ -169,6 +172,9 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.33",
+            "  •  Acabou a rodinha azul de ocupado no meio do ecra: sem cursor enquanto o jogo tem o rato, a seta com o F4.",
+            "",
             "NA 0.3.32",
             "  •  No canto superior esquerdo do jogo: F1 menu, F2 controlos, F3 numeros, F4 rato livre, e que teclas tens (a pe ou a conduzir).",
             "  •  F4 solta o rato (um cursor livre para os menus) e volta a prende-lo.",
@@ -319,6 +325,9 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.33",
+            "  •  Fini la roue bleue d'attente au milieu de l'écran : pas de curseur quand le jeu a la souris, la flèche avec F4.",
+            "",
             "DANS LA 0.3.32",
             "  •  En haut à gauche du jeu : F1 menu, F2 commandes, F3 chiffres, F4 souris libre, et quelles touches tu as (à pied ou en conduite).",
             "  •  F4 libère la souris (un curseur libre pour les menus) et la reprend.",

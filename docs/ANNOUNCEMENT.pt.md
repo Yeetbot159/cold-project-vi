@@ -1,15 +1,15 @@
-## Julia's Launcher 0.3.32 já saiu 🚀
+## Julia's Launcher 0.3.33 já saiu 🚀
 
 **Fluido, mais FPS, texturas que carregam**
 🧊 **Muito menos engasgos:** 5-6 curtos por sessão em vez de 25-88, e acabaram os congelamentos de até 2 segundos.
 ⚡ **Todos os presets atualizados.** Duas definições antigas travavam os presets fracos: os buffers do jogo fora da placa gráfica, e texturas carregadas só em parte. **O Ultra baixo passou de 7 para 28 FPS** no mesmo PC, com todas as texturas inteiras e menos VRAM e RAM.
 
 **Novo**
-⌨️ **As teclas no ecrã:** F1 menu, F2 controlos, F3 números, **F4 solta o rato** (acabou o cursor preso no meio), e que teclas tens ligadas: no barco do início, carrega no **Caps Lock** para o W conduzir.
+⌨️ **As teclas no ecrã:** F1 menu, F2 controlos, F3 números, **F4 solta o rato** (acabou o cursor e a rodinha azul presos no meio), e que teclas tens ligadas: no barco do início, carrega no **Caps Lock** para o W conduzir.
 🧠 **PCs de 16 GB:** o launcher avisa antes de jogares quando o Windows não consegue dar ao jogo memória para uma sessão inteira, e diz claramente se ela acabar.
 🎯 **Marca um problema enquanto jogas:** teclado numérico 1-9 (ou Alt + 1-9). Um **RECORDED** verde por baixo dos FPS diz que ficou no log do jogo, e os relatórios mostram-nos as piores zonas. As teclas estão na página Controlos do launcher.
 📈 O motor também anota sozinho os engasgos e as quedas de FPS.
 
 **Instalar**
 🔄 Na 0.3.29 ou mais nova: nada a fazer, instala-se sozinha em 5 minutos com o jogo fechado. Na 0.3.28 ou mais antiga: descarrega-a uma vez (abaixo); a partir daí os updates voltam a chegar sozinhos.
-📥 Novo ou com um launcher antigo: descarrega o **VI-Setup-0.3.32.exe** em https://github.com/felicienradio/cold-project-vi/releases/latest e abre-o.
+📥 Novo ou com um launcher antigo: descarrega o **VI-Setup-0.3.33.exe** em https://github.com/felicienradio/cold-project-vi/releases/latest e abre-o.

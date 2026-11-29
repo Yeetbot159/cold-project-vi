@@ -4,7 +4,7 @@
 ⚡ **Every preset brought up to date.** Two old settings held the weak presets back: the game's buffers kept off the graphics card, and textures loaded only in part. **Ultra Low went from 7 to 28 FPS** on the same PC, with every texture whole and less video memory and RAM.
 
 **New**
-⌨️ **The keys on screen:** F1 menu, F2 controls, F3 stats, **F4 frees the mouse** (no more cursor stuck in the middle), and which keys you have on: in the boat at the start, press **Caps Lock** so W drives.
+⌨️ **The keys on screen:** F1 menu, F2 controls, F3 stats, **F4 frees the mouse** (no more cursor or blue busy wheel stuck in the middle), and which keys you have on: in the boat at the start, press **Caps Lock** so W drives.
 🧠 **16 GB PCs:** the launcher now warns before you play when Windows cannot give the game enough memory for a whole session, and says so clearly if it runs out.
 🎯 **Mark a problem while playing:** Numpad 1-9 (or Alt + 1-9). A green **RECORDED** under the FPS says it went into the game's log, so the reports show us the worst places. The keys are on the launcher's Controls page.
 📈 The engine also notes stutters and FPS drops by itself.

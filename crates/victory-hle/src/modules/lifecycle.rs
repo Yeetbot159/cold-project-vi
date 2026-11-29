@@ -457,6 +457,22 @@ extern "system" fn window_proc(
         end_title("window closed", Box::new(|| {}));
         return 0;
     }
+    // The cursor over the picture: none while the game has the mouse, the arrow while it is free (F4). The title
+    // never sets one (it imports no cursor call) and its window class has none, so Windows kept the busy cursor
+    // of the process's start: a blue wheel held in the middle of the screen (players, 29/11/2026; GetCursorInfo
+    // said IDC_WAIT throughout).
+    if message == wm::WM_SETCURSOR && (lparam & 0xFFFF) as u32 == wm::HTCLIENT {
+        // SAFETY: plain calls on the window's own thread.
+        unsafe {
+            let cursor = if victory_gpu::HIDE_CURSOR.load(std::sync::atomic::Ordering::Relaxed) {
+                std::ptr::null_mut()
+            } else {
+                wm::LoadCursorW(std::ptr::null_mut(), wm::IDC_ARROW)
+            };
+            wm::SetCursor(cursor);
+        }
+        return 1;
+    }
     // Alt or F10 puts a window into menu mode: the system runs a modal menu
     // loop on the thread that owns the window, which is the title's. The
     // title then stops (no frames, no input) until a key ends the loop, and
