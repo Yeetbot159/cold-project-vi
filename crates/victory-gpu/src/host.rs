@@ -7597,6 +7597,23 @@ impl HostList {
             let kept = if prelude_pool() { PRELUDES.lock().unwrap_or_else(|e| e.into_inner()).pop() } else { None };
             *held = kept.or_else(|| host().and_then(|h| h.make_prelude()).map(|p| (p, now_ms())));
         }
+        if held.is_none() {
+            // Refused, which is what a 16 GB PC did when its shared segment was full: every submission in
+            // flight is waited for and every empty pooled block goes (see `crate::pool::release_spares`), so
+            // what they held is really back, and one list is asked for again. A frame that costs a wait is a
+            // frame; the session lives. If that fails too the list is not there and the run still ends as a
+            // host GPU failure: without it the textures of the frame cannot be recorded at all.
+            settle_now(WHY_SYNC);
+            let let_go = crate::pool::release_spares();
+            let kept = if prelude_pool() { PRELUDES.lock().unwrap_or_else(|e| e.into_inner()).pop() } else { None };
+            *held = kept.or_else(|| host().and_then(|h| h.make_prelude()).map(|p| (p, now_ms())));
+            if held.is_some() {
+                tracing::warn!(
+                    let_go,
+                    "a host list for a state prelude was refused; waiting for the card and letting the empty blocks go gave one"
+                );
+            }
+        }
         let Some(((allocator, list), made)) = held.as_mut() else {
             fail(format_args!("no host list for a state prelude"));
         };
