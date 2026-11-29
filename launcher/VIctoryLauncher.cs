@@ -2031,11 +2031,9 @@ namespace VIctoryLauncher
             set("VICTORY_INDIRECT_WINDOW", "1");
             set("VICTORY_RELAY_COPY", "1");
             set("VICTORY_CARD_STEPS", "2");
-            // The stretched characters ("spaghetti" faces, the boat): constant buffers the title writes after the
-            // submission that reads them was sent are learned, and a submission with fills there waits (Jake,
-            // AvatarManz #434). The boat cutscene clean in every capture, about 4 FPS less (20.7 -> 16.6-16.9 on a
-            // 5070 Ti laptop); edupode played it and kept it (29/11/2026).
-            set("VICTORY_CARD_STEPS_LEARN", "1");
+            // The stretched characters' fix (VICTORY_CARD_STEPS_LEARN, Jake, AvatarManz #434) is F1's FIX STRETCHED
+            // FACES, off by default: on for everyone in 0.3.41-0.3.43, players said the FPS was cut in half (it waits
+            // for the card; 20.7 -> 16.8 on a 5070 Ti laptop, more where the card is further behind).
             // Placed views reading the host's copy (ScarlettPort) left green and red specks on a cap: off, the rest of
             // the upload guard stays on.
             set("VICTORY_PLACED_COPIED", "0");

@@ -173,6 +173,8 @@ const ITEMS: &[Item] = &[
         about: "A STAND-IN FOR RAY TRACED REFLECTIONS ON SHINY SURFACES." },
     Item { var: "VICTORY_AMBIENT_AIR", label: "FOG CAP", values: &[("1.5", "1.5"), ("1", "1"), ("2", "2"), ("", "NONE")], live: false,
         about: "HOW THICK THE FOG AND THE LIGHT IN THE AIR MAY GET. LOWER IS CLEARER." },
+    Item { var: "VICTORY_CARD_STEPS_LEARN", label: "FIX STRETCHED FACES (SLOWER)", values: UNSET_ON, live: false,
+        about: "NO MORE SPAGHETTI FACES AND ARMS IN CUTSCENES, BUT A QUARTER TO HALF FEWER FPS ON MANY PCS." },
     Item { var: "VICTORY_BVH_BUILDER", label: "RAY TRACING (SLOW)", values: UNSET_ON, live: false,
         about: "THE GAME RAY TRACING: BETTER LIGHT AND SHADOWS, ABOUT A THIRD FEWER FPS. FOR STRONG PCS." },
     // On unless "0": a file saved by an earlier version holds an empty value (its OFF) or "1",
