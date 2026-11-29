@@ -87,6 +87,9 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          # The announcements channel's webhook as this repository's Actions secret (gh secret set DISCORD_WEBHOOK):
+          # when set, the announcement goes straight to it, with no mentions; otherwise through the signer's.
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: |
           $tag = '${{ github.ref_name }}'; $repo = '${{ github.repository }}'
           $signer = 'https://vi-release-signer.edupodept.workers.dev'
@@ -141,6 +144,19 @@ jobs:
             if (Test-Path docs/ANNOUNCEMENT-FOOTER.md) {
               $footer = [IO.File]::ReadAllText('docs/ANNOUNCEMENT-FOOTER.md').Trim()
               if ($text.EndsWith('@everyone')) { $text = $text.Substring(0, $text.Length - 9).TrimEnd() + "`n`n" + $footer + "`n`n@everyone" } else { $text = $text + "`n`n" + $footer }
+            }
+            $hook = "$env:DISCORD_WEBHOOK".Trim()
+            if ($hook -match '^https://(discord|discordapp)\.com/api/webhooks/') {
+              # Straight to the channel: the translations as links under the text, nobody pinged, at most 2000 characters.
+              foreach ($l in @(@{ file = 'docs/ANNOUNCEMENT.pt.md'; label = 'Português' }, @{ file = 'docs/ANNOUNCEMENT.fr.md'; label = 'Français' })) {
+                if (Test-Path $l.file) { $text += "`n$($l.label): https://github.com/$repo/blob/$tag/$($l.file)" }
+              }
+              $text = ($text -replace '(?m)^\s*@everyone\s*$', '').TrimEnd()
+              if ($text.Length -gt 2000) { "::warning::The announcement has $($text.Length) characters; cut to Discord's 2000."; $text = $text.Substring(0, 1997) + '...' }
+              $body = @{ content = $text; allowed_mentions = @{ parse = @() } } | ConvertTo-Json -Depth 3
+              try { Invoke-RestMethod -Method Post -Uri $hook -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) | Out-Null; "Announcement posted to the webhook." }
+              catch { "::warning::The announcement was not posted (the release is published): $($_.Exception.Message)" }
+              return
             }
             $token = (Invoke-RestMethod -Headers @{ Authorization = "bearer $env:ACTIONS_ID_TOKEN_REQUEST_TOKEN" } -Uri "$env:ACTIONS_ID_TOKEN_REQUEST_URL&audience=vi-release-signer").value
             # Translations as link buttons under the message: docs/ANNOUNCEMENT.<lang>.md of this tag, on GitHub.
