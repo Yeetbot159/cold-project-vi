@@ -19,6 +19,9 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.47",
+            "  •  NVIDIA: when Resizable BAR is on in the BIOS, the launcher turns it on for the game in the driver by itself (asks once if Windows wants administrator rights).",
+            "",
             "IN 0.3.46",
             "  •  PCs with 16 GB of RAM: up to 1.6 GB less of the PC's memory lent to the card, fewer out-of-memory stops (0x8007000E), same picture and FPS.",
             "",
@@ -219,6 +222,9 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.47",
+            "  •  NVIDIA: com o Resizable BAR ligado na BIOS, o launcher liga-o sozinho para o jogo no driver (pergunta uma vez se o Windows pedir administrador).",
+            "",
             "NA 0.3.46",
             "  •  PCs com 16 GB de RAM: ate 1,6 GB a menos de memoria do PC emprestada a placa, menos paragens por falta de memoria (0x8007000E), mesma imagem e FPS.",
             "",
@@ -419,6 +425,9 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.47",
+            "  •  NVIDIA : avec le Resizable BAR activé dans le BIOS, le lanceur l'active seul pour le jeu dans le pilote (demande une fois si Windows veut les droits administrateur).",
+            "",
             "DANS LA 0.3.46",
             "  •  PC avec 16 Go de RAM : jusqu'à 1,6 Go de mémoire du PC prêtée à la carte en moins, moins d'arrêts par manque de mémoire (0x8007000E), même image et FPS.",
             "",

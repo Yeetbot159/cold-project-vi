@@ -1,4 +1,4 @@
-## Julia's Launcher 0.3.46 já saiu 🚀
+## Julia's Launcher 0.3.47 já saiu 🚀
 
 **Fluido, mais FPS, texturas que carregam**
 🚀 **FPS da 0.3.40 de volta:** a correção das caras esticadas cortava os FPS para metade em muitos PCs, por isso fica desligada; o F1 liga-a (FIX STRETCHED FACES). As caras já não ficam em pontinhos nem só com olhos e dentes.
@@ -6,6 +6,7 @@
 ⚡ **Todos os presets atualizados.** Duas definições antigas travavam os presets fracos: os buffers do jogo fora da placa gráfica, e texturas carregadas só em parte. **O Ultra baixo passou de 7 para 28 FPS** no mesmo PC, com todas as texturas inteiras e menos VRAM e RAM.
 
 **Novo**
+⚡ **NVIDIA:** o Resizable BAR fica ligado sozinho para o jogo quando a BIOS o tem.
 🧠 **PCs de 16 GB:** até 1,6 GB a menos de RAM emprestada à placa, menos paragens por falta de memória.
 📊 **Gráficos no F3:** FPS, CPU, RAM e VRAM dos últimos 2 minutos, e a RAM livre do PC.
 ☀️ **O RAY TRACING do F1 funciona mesmo agora:** melhor luz e sombras, cerca de um terço menos FPS (para PCs fortes).

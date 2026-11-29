@@ -181,6 +181,8 @@ off, F1's FIX STRETCHED FACES turns it on. A DLSS model saved by another launche
 **0.3.46:** PCs under 24 GB of RAM: the copies of the game's memory in the card's own memory (ReBAR, 10 GB+ cards) and
 fewer buffers made ahead: up to 1.6 GB less of the PC's memory lent to the card, same picture and FPS.
 
+**0.3.47:** NVIDIA: with Resizable BAR on in the BIOS, the launcher turns it on for victory.exe in the driver by itself.
+
 ## Progress on PortWatch VI's scale
 
 **About 79 %** (27/11/2026: the author's RTX 5070 Ti laptop, and players reporting a steady 30 fps). PortWatch's scale: up to 50 %,
