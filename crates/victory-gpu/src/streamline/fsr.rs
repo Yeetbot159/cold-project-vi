@@ -20,7 +20,7 @@
 
 use std::ffi::{CStr, c_void};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::*};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering::*};
 use std::sync::{Mutex, OnceLock};
 
 use windows::Win32::Foundation::HWND;
@@ -1130,6 +1130,7 @@ pub(crate) fn upscale(host: &crate::host::HostList, up: &super::Upscale, id: u64
         return Err("AMD's upscaler refused the dispatch");
     }
     crate::external::output_written(up.resources[super::OUTPUT].0);
+    base_frame();
     let n = SCALE_DONE.fetch_add(1, Relaxed) + 1;
     if n == 1 {
         tracing::info!(
@@ -1150,8 +1151,68 @@ pub(crate) fn upscale(host: &crate::host::HostList, up: &super::Upscale, id: u64
             model = %s.model,
             "FSR upscaling: AMD's upscaler recorded in place of the title's FidelityFX"
         );
+        if camera.jitter == [0.0, 0.0] {
+            // The title jitters nothing (the same in its dispatches of 2026-11-26 and -28): a
+            // temporal upscaler with no sub-pixel offsets has nothing to accumulate, and the
+            // picture is softer than FSR can make it. Ours to say, not to invent -- jittering the
+            // projection is the title's, and a made-up offset would move the picture against the
+            // motion vectors it gives.
+            tracing::info!(
+                "FSR upscaling: the title gives no jitter (0, 0) at its upscalings, so AMD's upscaler accumulates no sub-pixel detail; the picture is softer than FSR can make it"
+            );
+        }
     }
     Ok(())
+}
+
+/// The base frames a second, from our own dispatches: AMD's frame generation answers a low base
+/// frame rate with smeared interpolated frames (its own guidance is 40 and up; at 20 the interpolation
+/// has nothing to work with and every edge trails), so it is measured rather than assumed, and the
+/// first seconds of a start decide once.
+static BASE_FRAMES: AtomicU64 = AtomicU64::new(0);
+static BASE_SINCE: AtomicU64 = AtomicU64::new(0);
+
+/// The base frame rate below which AMD's frame generation is not worth its smearing.
+const FRAME_GEN_FPS: f64 = 40.0;
+
+/// The base frame rate that made the gate fire, for the picture's notice.
+static GATED: AtomicU32 = AtomicU32::new(0);
+
+/// The frame rate that turned AMD's frame generation off, when it did (tenths of a frame a second).
+pub(crate) fn gated() -> Option<f32> {
+    match GATED.load(Relaxed) {
+        0 => None,
+        n => Some(n as f32 / 10.0),
+    }
+}
+
+/// One rendered frame: counts them and, after two seconds, says what the base rate is, turning AMD's
+/// frame generation off below [`FRAME_GEN_FPS`] with the reason in the log.
+fn base_frame() {
+    let n = BASE_FRAMES.fetch_add(1, Relaxed) + 1;
+    let now = || std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+    if n == 1 { BASE_SINCE.store(now(), Relaxed); return; }
+    if n % 30 != 0 { return; }
+    let elapsed = now().saturating_sub(BASE_SINCE.load(Relaxed));
+    if elapsed < 2000 { return; }
+    let fps = (n - 1) as f64 * 1000.0 / elapsed as f64;
+    static SAID: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if SAID.swap(true, Relaxed) || !super::framegen_live() { return; }
+    if fps < FRAME_GEN_FPS {
+        if super::framegen_wanted() != 0 { super::set_framegen(0); }
+        GATED.store((fps * 10.0).round().max(1.0) as u32, Relaxed);
+        tracing::warn!(
+            fps = format_args!("{fps:.1}"),
+            limit = FRAME_GEN_FPS,
+            "AMD's frame generation is off: the title renders {fps:.1} frames a second, and interpolated frames smear below {FRAME_GEN_FPS} (AMD's own guidance). Raise the frame rate first: F1 > AMD FSR UPSCALING > PERFORMANCE, or OFF, or a lower frame rate cap"
+        );
+    } else {
+        tracing::info!(
+            fps = format_args!("{fps:.1}"),
+            limit = FRAME_GEN_FPS,
+            "AMD's frame generation: the title renders {fps:.1} frames a second, enough for interpolated frames to hold up"
+        );
+    }
 }
 
 /// Makes the upscaler context for `render` in, `output` out, with the title's

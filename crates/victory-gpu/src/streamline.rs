@@ -516,7 +516,13 @@ static FACTS: OnceLock<Facts> = OnceLock::new();
 /// seconds. Nothing if no frame generation was asked or made ready.
 pub fn notice() -> Vec<String> {
     let Some(f) = FACTS.get() else { return Vec::new() };
-    notice_of(f, FG_READY.load(Acquire) && SWAP_CHAIN_PROXIED.load(Acquire), fsr::live_swap_chain())
+    let mut lines = notice_of(f, FG_READY.load(Acquire) && SWAP_CHAIN_PROXIED.load(Acquire), fsr::live_swap_chain());
+    // AMD's frame generation turned itself off at a low base frame rate (see `fsr::base_frame`):
+    // the picture says it too, not only the log.
+    if let Some(fps) = fsr::gated() {
+        lines.push(format!("FRAME GEN OFF: {fps:.0} FPS IS TOO SLOW FOR IT"));
+    }
+    lines
 }
 
 /// [`notice`] as it is expected at the start, before the swap chain is made
