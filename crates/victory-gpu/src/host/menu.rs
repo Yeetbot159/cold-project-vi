@@ -560,12 +560,11 @@ fn fps_line_on() -> &'static AtomicBool {
 /// The list in the top right corner while the menu is closed: what each mark key is for (`super::marks`), the
 /// key just pressed in green. Shown with the frame-rate line.
 fn corner_list() -> Vec<Line> {
-    let shown = if super::marks::TIPS_SHOWN.load(Ordering::Relaxed) {
-        Some(&super::marks::TIPS[..])
-    } else if super::marks::CONTROLS_SHOWN.load(Ordering::Relaxed) {
-        Some(&super::marks::CONTROLS[..])
-    } else {
-        None
+    let shown = match super::marks::CORNER.load(Ordering::Relaxed) {
+        super::marks::CORNER_CONTROLS => Some(&super::marks::CONTROLS[..]),
+        super::marks::CORNER_HELP => Some(&super::marks::HELP[..]),
+        super::marks::CORNER_FAQ => Some(&super::marks::FAQ[..]),
+        _ => None,
     };
     if let Some(lines) = shown {
         return lines
@@ -593,9 +592,9 @@ fn corner_lines() -> Option<Vec<Line>> {
     };
     // The function keys, so players find the menu, the controls, the numbers and a free mouse.
     let f_keys = if crate::MOUSE_FREE.load(Ordering::Relaxed) {
-        "F1 MENU  F2 CONTROLS  F3 STATS  F4 TAKE MOUSE  F5 TIPS"
+        "F1 MENU  F2 CONTROLS  F3 STATS  F4 TAKE MOUSE  F5 HELP  F6 FAQ"
     } else {
-        "F1 MENU  F2 CONTROLS  F3 STATS  F4 FREE MOUSE  F5 TIPS"
+        "F1 MENU  F2 CONTROLS  F3 STATS  F4 FREE MOUSE  F5 HELP  F6 FAQ"
     };
     Some(vec![
         Line::plain(&fps, Tone::White, Tone::Black),

@@ -208,7 +208,11 @@ namespace VIctoryLauncher
         // when the release brought it), else VIctory's own (VICTORY_VI_FRAMEGEN, any card; this
         // repository's engine only, the AMD engine does not have it yet).
         bool NvSmoothHere { get { return rtx30 && File.Exists(NvSmoothDll) && (FgChoice == "auto" || FgChoice == "nvsmooth30"); } }
-        bool OwnFrameGen { get { return !rtxFrameGen && !NvSmoothHere && !UseAmdEngine && (FgChoice == "auto" || FgChoice == "vi"); } }
+        bool OwnFrameGen { get { return !rtxFrameGen && !NvSmoothHere && !UseAmdEngine && !AfmfHere && (FgChoice == "auto" || FgChoice == "vi"); } }
+        // AMD Fluid Motion Frames (the Radeon driver's, AmdFluidMotion.cs): Automatic on a Radeon from 0.3.38, in place of
+        // VIctory 2X, which stays a choice. In the reports of 29/11/2026 6 of 13 Radeon games with VIctory 2X ended with the
+        // card removed (RX 6700 XT, 1-5 FPS while shaders were still made), 19 of 90 without it. Either engine.
+        bool AfmfHere { get { return hasRadeon && !hasNvidia && (FgChoice == "auto" || FgChoice == "afmf"); } }
         // The NVIDIA fork's frame generation, in this repository's engine (`victory run` with the switches
         // `victory play` sets: VendorFrameGen): DLSS Frame Generation on an RTX (RTX 20/30 through MFG Unlocker),
         // AMD FSR 3 on any card of its own memory.
@@ -221,7 +225,7 @@ namespace VIctoryLauncher
         // (NVIDIA Smooth Motion, RTX 40/50), nvsmooth30 (RTX 30, experimental) or vi (VIctory's own, any card,
         // experimental), dlss (DLSS Frame Generation, RTX) or fsr (AMD FSR 3), the last two the NVIDIA fork's. A choice the
         // card cannot have falls to none (the box only lists what it can).
-        string FgChoice { get { var v = ReadSetting("fg_engine"); return v == "smooth" || v == "nvsmooth30" || v == "vi" || v == "dlss" || v == "fsr" ? v : "auto"; } }
+        string FgChoice { get { var v = ReadSetting("fg_engine"); return v == "smooth" || v == "nvsmooth30" || v == "vi" || v == "dlss" || v == "fsr" || v == "afmf" ? v : "auto"; } }
 
         ComboBox fgBox;
         readonly List<string> fgKeys = new List<string>();
@@ -240,6 +244,7 @@ namespace VIctoryLauncher
             if (!UseAmdEngine && !integratedOnly && anyRtx)
                 add("fsr", L("AMD FSR 3 (with DLSS upscaling, experimental)", "AMD FSR 3 (com o upscaling DLSS, experimental)", "AMD FSR 3 (avec l'upscaling DLSS, expérimental)"));
             if (rtx30 && File.Exists(NvSmoothDll)) add("nvsmooth30", L("NVSmooth30 (RTX 30, experimental)", "NVSmooth30 (RTX 30, experimental)", "NVSmooth30 (RTX 30, expérimental)"));
+            if (hasRadeon && !hasNvidia) add("afmf", L("AMD Fluid Motion Frames (Radeon RX 6000+, the driver's)", "AMD Fluid Motion Frames (Radeon RX 6000+, do driver)", "AMD Fluid Motion Frames (Radeon RX 6000+, du pilote)"));
             if (!UseAmdEngine && !integratedOnly) add("vi", L("VIctory 2X (any card, experimental)", "VIctory 2X (qualquer placa, experimental)", "VIctory 2X (toute carte, expérimental)"));
             var i = fgKeys.IndexOf(FgChoice);
             fgBox.SelectedIndex = i < 0 ? 0 : i;
@@ -284,7 +289,7 @@ namespace VIctoryLauncher
             smoothBox.Invalidate();
         }
 
-        bool FrameGenAvailable { get { return rtxFrameGen || NvSmoothHere || DlssFgHere || FsrFgHere || (OwnFrameGen && !integratedOnly); } }
+        bool FrameGenAvailable { get { return rtxFrameGen || NvSmoothHere || DlssFgHere || FsrFgHere || AfmfHere || (OwnFrameGen && !integratedOnly); } }
 
         string FrameGenLine()
         {
@@ -293,6 +298,7 @@ namespace VIctoryLauncher
             if (DlssFgHere) return olderRtx ? L("DLSS Frame Generation through MFG Unlocker (RTX 20/30, experimental)", "DLSS Frame Generation pelo MFG Unlocker (RTX 20/30, experimental)", "DLSS Frame Generation par MFG Unlocker (RTX 20/30, expérimental)")
                                             : L("DLSS Frame Generation 2X, with DLSS upscaling", "DLSS Frame Generation 2X, com o upscaling DLSS", "DLSS Frame Generation 2X, avec l'upscaling DLSS");
             if (FsrFgHere) return L("AMD FSR 3 frame generation 2X", "Geracao de frames AMD FSR 3 2X", "Génération d'images AMD FSR 3 2X");
+            if (AfmfHere) return L("AMD Fluid Motion Frames: the Radeon driver's, about twice the FPS shown (on for every game while on)", "AMD Fluid Motion Frames: do driver Radeon, cerca do dobro dos FPS mostrados (ligado para todos os jogos enquanto ligado)", "AMD Fluid Motion Frames : celle du pilote Radeon, environ deux fois les FPS affichés (pour tous les jeux tant qu'activé)");
             if (OwnFrameGen) return L("VI frame generation: any card, a frame between each two (experimental)", "Geracao de frames VI: qualquer placa, um frame entre cada dois (experimental)");
             return L("Not in the AMD engine yet (pick the edupode engine on Hardware & ID to try it)", "Ainda nao no motor AMD (escolhe o motor edupode em Hardware e ID para experimentar)");
         }
@@ -303,6 +309,7 @@ namespace VIctoryLauncher
             if (NvSmoothHere) return "NVSmooth30 " + (smoothBox.Checked ? L("On", "ligado") : L("off", "desligado"));
             if (DlssFgHere) return "DLSS FG " + (smoothBox.Checked ? L("On", "ligada") : L("off", "desligada"));
             if (FsrFgHere) return "FSR 3 " + (smoothBox.Checked ? L("On", "ligada") : L("off", "desligada"));
+            if (AfmfHere) return "AFMF " + (smoothBox.Checked ? L("On", "ligado") : L("off", "desligado"));
             if (OwnFrameGen) return L("VI frame gen ", "Geracao VI ") + (smoothBox.Checked ? L("On", "ligada") : L("off", "desligada"));
             return L("Frame gen n/a", "Geracao de frames n/d");
         }
@@ -313,6 +320,19 @@ namespace VIctoryLauncher
         {
             // Another frame generation picked: the driver's Smooth Motion goes off, or the frames would be doubled twice.
             if (canSmooth && !rtxFrameGen && smoothState == "on") ApplySmooth(false, false);
+            // AMD Fluid Motion Frames: on with the box; off again only if the launcher turned it on (it is every game's).
+            if (hasRadeon && !hasNvidia)
+            {
+                bool want = smoothBox.Checked && AfmfHere;
+                if (want || ReadSetting("afmf_by_launcher") == "1")
+                    // Beside the start (a child process that can take a second): the driver applies it to the game's frames.
+                    new Thread(() => {
+                        var now = AmdFluidMotion.Ask(want ? "on" : "off");
+                        if (want && now == "on") WriteSetting("afmf_by_launcher", "1");
+                        if (!want && now == "off") WriteSetting("afmf_by_launcher", "0");
+                        try { BeginInvoke(new Action(() => Log("AMD Fluid Motion Frames: " + now))); } catch (Exception) { }
+                    }) { IsBackground = true }.Start();
+            }
             if (rtxFrameGen)
             {
                 if (smoothBox.Checked && smoothState != "on") ApplySmooth(true, false);

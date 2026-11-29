@@ -5,8 +5,8 @@
 ⚡ **Tous les préréglages mis à jour.** Deux vieux réglages freinaient les préréglages légers : les tampons du jeu gardés hors de la carte graphique, et des textures chargées en partie seulement. **Ultra bas passe de 7 à 28 FPS** sur le même PC, avec toutes les textures entières et moins de VRAM et de RAM.
 
 **Nouveau**
-⌨️ **Les touches à l'écran :** F1 menu, F2 commandes, F3 chiffres, **F4 libère la souris**, **F5 conseils si quelque chose ne marche pas** (fini le curseur et la roue bleue bloqués au milieu), et quelles touches tu as : **voyant Verr. Maj allumé = conduite**, donc Z/W conduit le bateau du début.
-🧵 **Plus de cœurs du processeur** pour tous, selon ton PC : moins d'images lentes. 🔴 **Radeon :** AMD Fluid Motion Frames depuis la page Setup (expérimental).
+⌨️ **Les touches à l'écran :** F1 menu, F2 commandes, F3 chiffres, **F4 libère la souris**, **F5 aide pour les commandes**, **F6 FAQ et conseils** (fini le curseur et la roue bleue bloqués au milieu), et quelles touches tu as : **voyant Verr. Maj allumé = conduite**, donc Z/W conduit le bateau du début.
+🧵 **Plus de cœurs du processeur** pour tous, selon ton PC : moins d'images lentes. 🔴 **Radeon :** AMD Fluid Motion Frames est la génération d'images automatique (à activer, page Jouer).
 ⚙️ **Les réglages du F1 sont gardés :** le DLSS, la génération d'images et la limite de FPS changés dans F1 s'appliquent au prochain JOUER.
 🎯 **Marque un problème en jouant :** pavé numérique 1-9 (ou Alt + 1-9). Un **RECORDED** vert sous les FPS dit qu'il est dans le log du jeu : les rapports nous montrent les pires endroits. Les touches sont sur la page Commandes du lanceur.
 📈 Le moteur note aussi tout seul les saccades et les chutes de FPS.

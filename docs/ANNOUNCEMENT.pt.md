@@ -5,8 +5,8 @@
 ⚡ **Todos os presets atualizados.** Duas definições antigas travavam os presets fracos: os buffers do jogo fora da placa gráfica, e texturas carregadas só em parte. **O Ultra baixo passou de 7 para 28 FPS** no mesmo PC, com todas as texturas inteiras e menos VRAM e RAM.
 
 **Novo**
-⌨️ **As teclas no ecrã:** F1 menu, F2 controlos, F3 números, **F4 solta o rato**, **F5 dicas se algo não funcionar** (acabou o cursor e a rodinha azul presos no meio), e que teclas tens ligadas: **luz do Caps Lock acesa = a conduzir**, por isso o W conduz o barco do início.
-🧵 **Mais núcleos do processador** para todos, conforme o teu PC: menos frames lentos. 🔴 **Radeon:** AMD Fluid Motion Frames na página Setup (experimental).
+⌨️ **As teclas no ecrã:** F1 menu, F2 controlos, F3 números, **F4 solta o rato**, **F5 ajuda com os controlos**, **F6 FAQ e dicas** (acabou o cursor e a rodinha azul presos no meio), e que teclas tens ligadas: **luz do Caps Lock acesa = a conduzir**, por isso o W conduz o barco do início.
+🧵 **Mais núcleos do processador** para todos, conforme o teu PC: menos frames lentos. 🔴 **Radeon:** AMD Fluid Motion Frames é a geração de frames automática (liga-o na página Jogar).
 ⚙️ **As definições do F1 ficam guardadas:** o DLSS, a geração de frames e o limite de FPS que mudares no F1 aplicam-se no próximo JOGAR.
 🎯 **Marca um problema enquanto jogas:** teclado numérico 1-9 (ou Alt + 1-9). Um **RECORDED** verde por baixo dos FPS diz que ficou no log do jogo, e os relatórios mostram-nos as piores zonas.
 📨 **As logs do jogo vêm agora ligadas:** quando o jogo fecha, um resumo e o fim da log (sem o nome de utilizador, nunca os teus ficheiros, saves nem IP), para vermos o que corre mal em PCs que não temos. Podes desligá-las em Hardware e ID.

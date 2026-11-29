@@ -129,6 +129,10 @@ jogo, de 2 a 24; era metade, no máximo 12, e só com More CPU cores): num Ultra
 e os 10 % de frames mais lentos 23,6 em vez de 19,3. Radeon RX 6000 ou mais recente: AMD Fluid Motion Frames na página
 Setup (ADLX da AMD, experimental, ainda não testado numa Radeon).
 
+**0.3.38:** o F5 é a ajuda dos controlos, o F6 perguntas e dicas (FAQ). Nas Radeon, o AMD Fluid Motion Frames é a geração
+de frames automática em vez do VIctory 2X (6 de 13 jogos em Radeon com o VIctory 2X acabaram com a placa removida); desligado
+até o jogador o ligar. 20 threads de 24 mediram pior do que 18, por isso fica 3/4 com 4 livres.
+
 ## Progresso na escala do PortWatch VI
 
 **Cerca de 79 %** (27/11/2026: o portátil do autor, RTX 5070 Ti, e jogadores com 30 fps estáveis). A escala do PortWatch: até 50 %,

@@ -1924,6 +1924,8 @@ namespace VIctoryLauncher
             }
             // VIctory's own frame generation is experimental: off until the player turns it on.
             else if (OwnFrameGen && ReadSetting("smooth") == null) smoothBox.Checked = false;
+            // AMD Fluid Motion Frames changes the driver for every game: off until the player turns it on.
+            else if (AfmfHere && ReadSetting("smooth") == null) smoothBox.Checked = false;
             if (modeIndex < 0)
                 SelectMode(integratedOnly || (ramGb > 0 && ramGb <= 16.5) || (vramGb > 0 && vramGb <= 6.5) ? ModeUltraLow
                     : (vramGb > 0 && vramGb < 10) || (ramGb > 0 && ramGb < 24) ? 2 : 0);

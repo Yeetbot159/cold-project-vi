@@ -152,6 +152,10 @@ it was half, at most 12, and only with More CPU cores): on an Ultra 9 275HX driv
 slowest tenth of frames 23.6 in place of 19.3. Radeon RX 6000 and newer: AMD Fluid Motion Frames from the Setup page
 (AMD's ADLX, experimental, not yet tried on a Radeon by us).
 
+**0.3.38:** F5 is help with the controls, F6 questions and tips (FAQ). On Radeon, AMD Fluid Motion Frames is the automatic
+frame generation in place of VIctory 2X (6 of 13 Radeon games with VIctory 2X ended with the card removed); off until the
+player turns it on. 20 helper threads of 24 measured worse than 18, so three quarters with 4 left stays.
+
 ## Progress on PortWatch VI's scale
 
 **About 79 %** (27/11/2026: the author's RTX 5070 Ti laptop, and players reporting a steady 30 fps). PortWatch's scale: up to 50 %,

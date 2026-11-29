@@ -19,6 +19,11 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.38",
+            "  •  F5 is now help for the controls (W does not drive: Caps Lock on and try again; keys that do nothing; a stuck mouse).",
+            "  •  F6: questions and tips (low FPS, slow first minutes, black textures, settings, a frozen or crashed game, saves).",
+            "  •  Radeon: AMD Fluid Motion Frames is the automatic frame generation (VIctory 2X stays a choice); off until you turn it on.",
+            "",
             "IN 0.3.37",
             "  •  More CPU cores for everyone, by how many your PC has (3/4 of them, 4 left for the game): fewer slow frames.",
             "  •  Radeon: AMD Fluid Motion Frames can be turned on from the Setup page (experimental).",
@@ -186,6 +191,11 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.38",
+            "  •  O F5 passa a ser a ajuda dos controlos (o W nao conduz: Caps Lock ligado e tenta outra vez; teclas que nao fazem nada; rato preso).",
+            "  •  F6: perguntas e dicas (FPS baixos, primeiros minutos lentos, texturas pretas, definicoes, jogo congelado ou que fechou, saves).",
+            "  •  Radeon: o AMD Fluid Motion Frames e a geracao de frames automatica (o VIctory 2X continua como escolha); desligado ate o ligares.",
+            "",
             "NA 0.3.37",
             "  •  Mais nucleos do processador para todos, conforme o PC (3/4 deles, 4 livres para o jogo): menos frames lentos.",
             "  •  Radeon: o AMD Fluid Motion Frames pode ser ligado na pagina Setup (experimental).",
@@ -353,6 +363,11 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.38",
+            "  •  F5 devient l'aide des commandes (W ne conduit pas : Verr. Maj allumé et réessaie ; touches sans effet ; souris bloquée).",
+            "  •  F6 : questions et conseils (FPS bas, premières minutes lentes, textures noires, réglages, jeu figé ou fermé, sauvegardes).",
+            "  •  Radeon : AMD Fluid Motion Frames est la génération d'images automatique (VIctory 2X reste un choix) ; désactivé jusqu'à ce que tu l'actives.",
+            "",
             "DANS LA 0.3.37",
             "  •  Plus de cœurs du processeur pour tous, selon le PC (3/4, 4 laissés au jeu) : moins d'images lentes.",
             "  •  Radeon : AMD Fluid Motion Frames peut être activé depuis la page Setup (expérimental).",
