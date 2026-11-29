@@ -7,7 +7,7 @@
 📊 **F3 graphs:** FPS, CPU, RAM and VRAM over 2 minutes, free RAM.
 
 **New**
-⌨️ **The keys on screen:** F1 menu, F2 controls, F3 stats, **F4 frees the mouse**, **F5 help with the controls**, **F6 FAQ and tips**, **F7 hides the list** (no more cursor stuck in the middle), and which keys you have on: **Caps Lock's light on = driving**, so W drives the boat at the start.
+⌨️ **The keys on screen:** F1 menu, F2 controls, F3 stats, **F4 frees the mouse**, **F5 help with the controls**, **F6 FAQ** (also with F3 open), **F7 hides the list** (no more cursor stuck in the middle), and which keys you have on: **Caps Lock's light on = driving**, so W drives the boat at the start.
 🧵 **More CPU cores** for everyone, by how many your PC has: fewer slow frames. 🔴 **Radeon:** AMD Fluid Motion Frames is the automatic frame generation (turn it on, Play page).
 ⚙️ **F1's settings are kept now:** DLSS, frame generation and the frame rate cap you change in F1 apply at the next PLAY.
 📨 **Game logs on by default:** a summary and the end of the log when the game closes (no user name, files, saves or IP), so we see what breaks. Off on Hardware & ID.

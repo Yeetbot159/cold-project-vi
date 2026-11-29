@@ -19,6 +19,9 @@ namespace VIctoryLauncher
     partial class LauncherForm
     {
         static readonly string[] NewEn = {
+            "IN 0.3.45",
+            "  •  F2, F5 and F6 show their lists with the F3 panel open (it closes) or the FPS line off: F6 did nothing for players with the Diagnostics Overlay on.",
+            "",
             "IN 0.3.44",
             "  •  The FPS of 0.3.40 back: the stretched-faces fix that cost a quarter to half of the FPS is off, F1's FIX STRETCHED FACES turns it on.",
             "  •  The game starts again with a DLSS model another launcher saved (\"auto\").",
@@ -213,6 +216,9 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewPt = {
+            "NA 0.3.45",
+            "  •  F2, F5 e F6 mostram as listas com o painel F3 aberto (fecha-o) ou a linha de FPS desligada: o F6 nao fazia nada com o Diagnostics Overlay ligado.",
+            "",
             "NA 0.3.44",
             "  •  Os FPS da 0.3.40 de volta: a correcao das caras esticadas, que custava um quarto a metade dos FPS, fica desligada; o F1 liga-a (FIX STRETCHED FACES).",
             "  •  O jogo volta a arrancar com um modelo DLSS guardado por outro launcher (\"auto\").",
@@ -407,6 +413,9 @@ namespace VIctoryLauncher
         };
 
         static readonly string[] NewFr = {
+            "DANS LA 0.3.45",
+            "  •  F2, F5 et F6 montrent leurs listes avec le panneau F3 ouvert (il se ferme) ou la ligne de FPS coupée : F6 ne faisait rien avec le Diagnostics Overlay.",
+            "",
             "DANS LA 0.3.44",
             "  •  Les FPS de la 0.3.40 reviennent : la correction des visages étirés, qui coûtait un quart à la moitié des FPS, est coupée ; F1 la rallume (FIX STRETCHED FACES).",
             "  •  Le jeu redémarre avec un modèle DLSS enregistré par un autre lanceur (\"auto\").",

@@ -1,4 +1,4 @@
-## Julia's Launcher 0.3.44 est sortie 🚀
+## Julia's Launcher 0.3.45 est sortie 🚀
 
 **Fluide, plus de FPS, des textures qui chargent**
 🚀 **Les FPS de la 0.3.40 reviennent :** la correction des visages étirés divisait les FPS par deux sur beaucoup de PC, elle est coupée ; F1 la rallume (FIX STRETCHED FACES). Plus de visages en confettis ni avec seulement les yeux et les dents.
@@ -9,7 +9,7 @@
 📊 **Graphiques dans F3 :** FPS, CPU, RAM et VRAM des 2 dernières minutes, et la RAM libre du PC.
 ☀️ **Le RAY TRACING du F1 fonctionne vraiment :** meilleure lumière et ombres, environ un tiers de FPS en moins (PC puissants).
 🩹 **Portables :** le jeu ne s'arrête plus dans sa première seconde avec la mise à l'échelle de Windows.
-⌨️ **Les touches à l'écran :** F1 menu, F2 commandes, F3 chiffres, **F4 libère la souris**, **F5 aide pour les commandes**, **F6 FAQ et conseils**, **F7 cache la liste** (fini le curseur et la roue bleue bloqués au milieu), et quelles touches tu as : **voyant Verr. Maj allumé = conduite**, donc Z/W conduit le bateau du début.
+⌨️ **Les touches à l'écran :** F1 menu, F2 commandes, F3 chiffres, **F4 libère la souris**, **F5 aide pour les commandes**, **F6 FAQ et conseils** (aussi avec F3 ouvert), **F7 cache la liste** (fini le curseur et la roue bleue bloqués au milieu), et quelles touches tu as : **voyant Verr. Maj allumé = conduite**, donc Z/W conduit le bateau du début.
 🧵 **Plus de cœurs du processeur** pour tous, selon ton PC : moins d'images lentes. 🔴 **Radeon :** AMD Fluid Motion Frames est la génération d'images automatique (à activer, page Jouer).
 ⚙️ **Les réglages du F1 sont gardés :** le DLSS, la génération d'images et la limite de FPS changés dans F1 s'appliquent au prochain JOUER.
 🎯 **Marque un problème en jouant :** pavé numérique 1-9 (ou Alt + 1-9). Un **RECORDED** vert sous les FPS dit qu'il est dans le log du jeu : les rapports nous montrent les pires endroits. Les touches sont sur la page Commandes du lanceur.

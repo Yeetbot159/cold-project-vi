@@ -1,4 +1,4 @@
-## Julia's Launcher 0.3.44 já saiu 🚀
+## Julia's Launcher 0.3.45 já saiu 🚀
 
 **Fluido, mais FPS, texturas que carregam**
 🚀 **FPS da 0.3.40 de volta:** a correção das caras esticadas cortava os FPS para metade em muitos PCs, por isso fica desligada; o F1 liga-a (FIX STRETCHED FACES). As caras já não ficam em pontinhos nem só com olhos e dentes.
@@ -9,7 +9,7 @@
 📊 **Gráficos no F3:** FPS, CPU, RAM e VRAM dos últimos 2 minutos, e a RAM livre do PC.
 ☀️ **O RAY TRACING do F1 funciona mesmo agora:** melhor luz e sombras, cerca de um terço menos FPS (para PCs fortes).
 🩹 **Portáteis:** o jogo já não para no primeiro segundo com a escala do Windows ligada.
-⌨️ **As teclas no ecrã:** F1 menu, F2 controlos, F3 números, **F4 solta o rato**, **F5 ajuda com os controlos**, **F6 FAQ e dicas**, **F7 esconde a lista** (acabou o cursor e a rodinha azul presos no meio), e que teclas tens ligadas: **luz do Caps Lock acesa = a conduzir**, por isso o W conduz o barco do início.
+⌨️ **As teclas no ecrã:** F1 menu, F2 controlos, F3 números, **F4 solta o rato**, **F5 ajuda com os controlos**, **F6 FAQ e dicas** (agora também com o F3 aberto), **F7 esconde a lista** (acabou o cursor e a rodinha azul presos no meio), e que teclas tens ligadas: **luz do Caps Lock acesa = a conduzir**, por isso o W conduz o barco do início.
 🧵 **Mais núcleos do processador** para todos, conforme o teu PC: menos frames lentos. 🔴 **Radeon:** AMD Fluid Motion Frames é a geração de frames automática (liga-o na página Jogar).
 ⚙️ **As definições do F1 ficam guardadas:** o DLSS, a geração de frames e o limite de FPS que mudares no F1 aplicam-se no próximo JOGAR.
 🎯 **Marca um problema enquanto jogas:** teclado numérico 1-9 (ou Alt + 1-9). Um **RECORDED** verde por baixo dos FPS diz que ficou no log do jogo, e os relatórios mostram-nos as piores zonas.

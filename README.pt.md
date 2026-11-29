@@ -153,6 +153,8 @@ CPU, RAM e VRAM (tikD1337).
 **0.3.44:** os FPS da 0.3.40 de volta: a correção das caras esticadas (ligada na 0.3.41-0.3.43) cortava os FPS para
 metade em muitos PCs e fica desligada, o FIX STRETCHED FACES do F1 liga-a. Um modelo DLSS de outro launcher ("auto") já não impede o arranque.
 
+**0.3.45:** F2, F5 e F6 mostram as listas com o painel F3 aberto (fecha-o) ou a linha de FPS desligada.
+
 ## Progresso na escala do PortWatch VI
 
 **Cerca de 79 %** (27/11/2026: o portátil do autor, RTX 5070 Ti, e jogadores com 30 fps estáveis). A escala do PortWatch: até 50 %,
