@@ -92,16 +92,23 @@ pub struct Asked {
 }
 
 impl Asked {
-    /// The switches; an unknown mode or preset name is an error.
+    /// The switches; an unknown mode or preset name is told and left out.
     pub fn from_env() -> Result<Self, String> {
         let var = |name: &str| std::env::var(name).ok();
         let on = |name: &str| var(name).is_some_and(|v| v.trim() == "1");
         let framegen = on("VICTORY_FRAMEGEN");
         let fsr_framegen = fsr::asked_from_env();
-        let mode = match var("VICTORY_DLSS_MODE") {
-            Some(name) => Mode::from_name(&name).ok_or_else(|| {
-                format!("VICTORY_DLSS_MODE={name}: not one of dlaa, quality, balanced, performance, ultraperformance")
-            })?,
+        // A name this build does not know (a settings file another fork's F1 wrote) is told and left
+        // out, as if unset: the game starts. (0.3.42: VICTORY_DLSS_PRESET=auto from another fork's F1
+        // stopped 12 starts in a row on one laptop, "not one of default, e, f, j, k, l, m".)
+        let mode = match var("VICTORY_DLSS_MODE").and_then(|name| {
+            let mode = Mode::from_name(&name);
+            if mode.is_none() {
+                tracing::warn!("VICTORY_DLSS_MODE={name}: not one of dlaa, quality, balanced, performance, ultraperformance; left out");
+            }
+            mode
+        }) {
+            Some(mode) => mode,
             // Frame generation alone keeps the scene at the output's size.
             None if (framegen || fsr_framegen) && !on("VICTORY_DLSS") => Mode::Dlaa,
             None => Mode::Quality,
@@ -121,8 +128,18 @@ impl Asked {
             mode
         };
         let preset = match var("VICTORY_DLSS_PRESET") {
-            Some(name) => plan::preset(&name)
-                .ok_or_else(|| format!("VICTORY_DLSS_PRESET={name}: not one of default, e, f, j, k, l, m"))?,
+            // Another fork's AUTO (Alxspb): a model per mode, M for performance, L for ultra
+            // performance, K for the rest.
+            Some(name) if name.trim().eq_ignore_ascii_case("auto") => plan::preset(match mode {
+                Mode::Performance => "m",
+                Mode::UltraPerformance => "l",
+                _ => "k",
+            })
+            .unwrap_or(0),
+            Some(name) => plan::preset(&name).unwrap_or_else(|| {
+                tracing::warn!("VICTORY_DLSS_PRESET={name}: not one of default, e, f, j, k, l, m; the default model");
+                0
+            }),
             None => 0,
         };
         Ok(Asked {
