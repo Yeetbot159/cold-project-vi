@@ -1052,7 +1052,9 @@ namespace VIctoryLauncher
             var log = Path.Combine(dataRoot, "logs", logName);
             Directory.CreateDirectory(Path.GetDirectoryName(log));
             int crates = 0;
-            var psi = new ProcessStartInfo(CargoExe, "build --locked --profile diag -p victory --bin victory --features diagnostics") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, WorkingDirectory = folder };
+            // No --bin: the package's own binary is built, whatever a tree may call it. Naming one broke
+            // every tree that names another ("no bin target named ... in `victory` package", 2026-11-29).
+            var psi = new ProcessStartInfo(CargoExe, "build --locked --profile diag -p victory --features diagnostics") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, WorkingDirectory = folder };
             var cargoBin = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cargo", "bin");
             psi.EnvironmentVariables["PATH"] = cargoBin + ";" + Environment.GetEnvironmentVariable("PATH");
             // A storage folder on another drive (Storage.cs): the build goes there, not into the source folder.

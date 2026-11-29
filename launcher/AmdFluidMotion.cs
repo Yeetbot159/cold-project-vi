@@ -12,6 +12,8 @@
 // ("--afmf status|on|off"), and a wrong guess ends that process, not the launcher.
 using System;
 using System.Diagnostics;
+using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 
 namespace VIctoryLauncher
@@ -92,6 +94,12 @@ namespace VIctoryLauncher
             if (adlx >= 0)
             {
                 var mode = adlx + 1 < args.Length ? args[adlx + 1] : "report";
+                if (mode == "known")
+                {
+                    var said = Known(adlx + 2 < args.Length ? args[adlx + 2] : "");
+                    Console.WriteLine(said);
+                    return 0;
+                }
                 string view;
                 try { view = Dump(mode == "quiet"); } catch (Exception e) { view = "adlx=" + e.Message; }
                 Console.WriteLine(view);
@@ -201,6 +209,15 @@ namespace VIctoryLauncher
                 // The frame generations this start does not use, off: AFMF, or the frames would
                 // be made twice (the driver's own FSR frame generation upgrade below, the same).
                 if (quiet) Slot<SetBool>(afmf, 5)(afmf, 0);
+                // The per-application surface, asked of the driver: it answers (or not) for IADLXSystem2,
+                // whose GetApplications is the only "which programs do you see" call ADLX has. The call
+                // itself is not made here: IADLXSystem2's vtable offsets are not the header's order (the
+                // driver answered Get3DSettingsServices at 7, not where the headers put it), and a wrong
+                // slot nearby is PowerOn or StartPowerOff. Reported, not guessed at.
+                IntPtr system2 = IntPtr.Zero;
+                var apps = Slot<QueryInterfaceFn>(system, 2)(system, "IADLXSystem2", out system2);
+                text += ";applications-surface=" + (apps == Ok && system2 != IntPtr.Zero ? "present (IADLXSystem2), not called: its vtable is not the headers' order" : "absent in this driver");
+                Release(system2);
                 text += ";afmf=" + Switch(afmf);
                 var surface = Slot<QueryInterfaceFn>(services, 2)(services, "IADLX3DSettingsServices3", out services3) == Ok && services3 != IntPtr.Zero;
                 if (!surface)
@@ -231,6 +248,64 @@ namespace VIctoryLauncher
                 Release(afmf); Release(fsr); Release(fgu); Release(services3); Release(services1); Release(services); Release(list);
                 ((TerminateFn)Marshal.GetDelegateForFunctionPointer(term, typeof(TerminateFn)))();
             }
+        }
+
+        /// What the Radeon driver itself knows of an executable, read only: Adrenalin keeps a record of
+        /// the programs it has seen (`%LOCALAPPDATA%\AMD\CN\GameReport\<exe>`, and a live per-process
+        /// entry in `HKCU\Software\AMD\HKIDs` while one runs, with the driver's own flags for it --
+        /// `fsr4_upscale`, `fsr4_mfg`, `ffx_sdk_ver`, `motion_boost`). ADLX has no per-application
+        /// surface, so this is where the driver's answer to "do I know this program" actually lives.
+        /// Nothing is written: an internal structure of the driver's is not ours to invent (2026-11-29).
+        internal static string Known(string exePath)
+        {
+            var name = Path.GetFileName(exePath ?? "");
+            if (string.IsNullOrEmpty(name)) return "no executable named";
+            var said = new System.Text.StringBuilder(name + ": ");
+            bool seen = false;
+            try
+            {
+                var reports = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AMD", "CN", "GameReport");
+                if (Directory.Exists(reports))
+                {
+                    foreach (var dir in Directory.GetDirectories(reports))
+                    {
+                        var leaf = Path.GetFileName(dir);
+                        if (!leaf.Equals(name, StringComparison.OrdinalIgnoreCase) && !leaf.StartsWith(name + "_", StringComparison.OrdinalIgnoreCase)) continue;
+                        seen = true;
+                        var files = Directory.GetFiles(dir);
+                        said.Append("the driver has seen it (Adrenalin's own record: " + leaf
+                            + (files.Length == 0 ? "" : ", " + string.Join(", ", files.Select(Path.GetFileName)))
+                            + ", " + Directory.GetLastWriteTime(dir).ToString("yyyy-MM-dd HH:mm") + "); ");
+                        break;
+                    }
+                }
+                // A live entry while the program runs: the driver's flags for it, as they are now.
+                var hkids = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\AMD\HKIDs");
+                if (hkids != null)
+                {
+                    using (hkids)
+                    {
+                        foreach (var key in hkids.GetValueNames())
+                        {
+                            if (key.IndexOf("*" + name, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                            var v = hkids.GetValue(key) as string;
+                            seen = true;
+                            said.Append("running now: the driver's record for it (" + key + ")");
+                            if (!string.IsNullOrEmpty(v))
+                            {
+                                var fsr = System.Text.RegularExpressions.Regex.Matches(v, @"fsr[a-z0-9_]*(?=\?)|ffx_sdk_ver\?[^*]*");
+                                var flags = new System.Collections.Generic.List<string>();
+                                foreach (System.Text.RegularExpressions.Match m in fsr) if (!flags.Contains(m.Value)) flags.Add(m.Value);
+                                said.Append(" with " + string.Join(", ", flags.ToArray()) + "; ");
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+            catch (Exception e) { return name + ": could not read the driver's records (" + e.Message + ")"; }
+            if (!seen) return name + ": the Radeon driver has no record of this program and no live entry for it";
+            return said.ToString().TrimEnd(' ', ';');
         }
 
         /// From the launcher: the same lines, in a child process (`--adlx report` or `--adlx quiet`).

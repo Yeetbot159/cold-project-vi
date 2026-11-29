@@ -440,7 +440,6 @@ namespace VIctoryLauncher
                                 : L("off (the launcher had turned it on for another setting)",
                                     "desligada (o launcher tinha-a ligado para outra escolha)",
                                     "désactivée (le launcher l'avait activée pour un autre réglage)");
-                        WriteSetting("frame_gen_engine", want ? "afmf" : FgChoice);
                         try { BeginInvoke(new Action(() => Log(L("Frame generation", "Geracao de frames", "Génération d'images") + ": " + why + " — " + said))); } catch (Exception) { }
                     }) { IsBackground = true }.Start();
             }

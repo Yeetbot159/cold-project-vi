@@ -2407,6 +2407,9 @@ namespace VIctoryLauncher
                 try
                 {
                     writer.WriteLine("# " + ExeLine());
+                    // What the Radeon driver itself knows of the program it is about to run: ADLX has no
+                    // per-application surface, so Adrenalin's own records are the only answer there is.
+                    if (hasRadeon) writer.WriteLine("# Radeon driver: " + AmdFluidMotion.Known(VictoryExe));
                     writer.WriteLine("# effective settings (" + (UseAmdEngine ? "AMD engine" : "engine " + ReadSetting("engine")) + "; [F1] = changed in the game's F1 menu, over the launcher):");
                     foreach (var kv in env.Where(kv => kv.Key.StartsWith("VICTORY_")).OrderBy(kv => kv.Key, StringComparer.Ordinal))
                         writer.WriteLine("#   " + kv.Key + "=" + kv.Value + (f1.Contains(kv.Key) ? "   [F1]" : ""));
