@@ -587,7 +587,14 @@ fn corner_list() -> Vec<Line> {
 /// The corner's lines while the menu is closed: the frame rate, and under it how to mark a problem (green
 /// "RECORDED" for a few seconds after a mark, `super::marks`).
 fn corner_lines() -> Option<Vec<Line>> {
-    let fps = fps_line()?;
+    // With the frame-rate line off in F1, a list asked for with F2, F5 or F6 still shows.
+    let picked = matches!(
+        super::marks::CORNER.load(Ordering::Relaxed),
+        super::marks::CORNER_CONTROLS | super::marks::CORNER_HELP | super::marks::CORNER_FAQ
+    );
+    let fps = fps_line().or_else(|| {
+        (picked && !super::panel::shown().load(Ordering::Relaxed)).then(|| "FPS LINE OFF (F1)".to_owned())
+    })?;
     let (mark, recorded) = super::marks::corner();
     // The keyboard's scheme: the game opens in a boat, but the keyboard starts on foot (W walks, not drives).
     let keys = if crate::KEYBOARD_DRIVING.load(Ordering::Relaxed) {

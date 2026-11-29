@@ -223,7 +223,13 @@ fn watch_keys() {
             let now = down(vk) && ours_in_front();
             if now && !held[i] {
                 let shown = CORNER.load(Ordering::Relaxed);
-                CORNER.store(if shown == list { 0 } else { list }, Ordering::Relaxed);
+                let next = if shown == list { 0 } else { list };
+                CORNER.store(next, Ordering::Relaxed);
+                // The F3 panel has the corner, and with it open no list showed: "F6 does nothing" (Silvaa,
+                // 29/11/2026, with the launcher's Diagnostics Overlay on). A list asked for closes it.
+                if next != 0 && next != CORNER_HIDDEN {
+                    super::panel::shown().store(false, Ordering::Relaxed);
+                }
             }
             held[i] = now;
         }
