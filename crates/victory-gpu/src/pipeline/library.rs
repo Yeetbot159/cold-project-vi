@@ -599,7 +599,16 @@ pub(crate) fn pipeline(
         // Listed too, so a crash inside the driver's compiler names it
         // ([`calls_now`]).
         let _call = call("make", name);
-        return create();
+        // Every compile is asked about, this one too: with no library there is nothing to load, so this path
+        // compiles whatever it is given, and it is the path a run without a library takes for all of them
+        // (which is how the first version of this gate watched a run compile a listed pipeline and die).
+        if let Some(why) = super::compile_gate::refuses(name) {
+            tracing::warn!(name, why, "a host pipeline is not compiled: {why}; the draw goes without it");
+            return Err(windows::core::Error::from_hresult(windows::Win32::Foundation::E_FAIL));
+        }
+        let made = create();
+        super::compile_gate::finished();
+        return made;
     };
     let began = std::time::Instant::now();
     let loaded = {
@@ -628,12 +637,15 @@ pub(crate) fn pipeline(
     let pso = {
         let _call = call("make", name);
         if let Some(why) = super::compile_gate::refuses(name) {
-            tracing::info!(name, why, "a host pipeline is not compiled: {why}; the draw goes without it");
+            tracing::warn!(name, why, "a host pipeline is not compiled: {why}; the draw goes without it");
             return Err(windows::core::Error::from_hresult(windows::Win32::Foundation::E_FAIL));
         }
-        create()?
+        let made = create();
+        // Recorded whether it came back with a pipeline or refused: only a compile that never comes back is a
+        // compiler that ended the process.
+        super::compile_gate::finished();
+        made?
     };
-    super::compile_gate::compiled();
     MADE.fetch_add(1, Ordering::Relaxed);
     crate::host::trail(|| {
         let label = LABEL.with(|l| l.borrow().clone());

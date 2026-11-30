@@ -42,16 +42,21 @@ fn keys_in(path: &Path) -> HashSet<String> {
     std::fs::read_to_string(path)
         .unwrap_or_default()
         .lines()
-        .filter_map(|l| l.split_whitespace().next().map(str::to_owned))
+        .filter_map(|l| l.split_whitespace().next())
+        // The lists hold two shapes (32 hex for a title pipeline's key, 64 for a shader's container), and are
+        // compared as written: lower case, with nothing around them.
+        .map(|k| k.trim().trim_matches(|c: char| c == '"' || c == ',' || c == ';').to_ascii_lowercase())
+        .filter(|k| (k.len() == 16 || k.len() == 32 || k.len() == 64) && k.bytes().all(|b| b.is_ascii_hexdigit()))
         .collect()
 }
 
 /// What ended a process on this pipeline, if anything: the farm's list first, then this engine's own record of
 /// a compile that never came back.
-fn poison(key: &str) -> Option<&'static str> {
+fn poison(ids: &[String]) -> Option<&'static str> {
     let Some(dir) = folder() else { return None };
     let bad = BAD.get_or_init(|| Mutex::new(keys_in(&dir.join("warm-bad.txt"))));
-    if bad.lock().unwrap_or_else(|e| e.into_inner()).contains(key) {
+    let bad = bad.lock().unwrap_or_else(|e| e.into_inner());
+    if ids.iter().any(|id| bad.contains(&id.to_ascii_lowercase())) {
         return Some("a compile of it ended a process before (pipelines\\warm-bad.txt)");
     }
     None
@@ -59,10 +64,11 @@ fn poison(key: &str) -> Option<&'static str> {
 
 /// A compile of `key` that started and never came back, from the record the run before this one left: what is
 /// in `compile-making.txt` and not in `compile-made.txt`.
-fn ask(key: &str) -> Option<&'static str> {
-    if let Some(why) = poison(key) {
+fn ask(ids: &[String]) -> Option<&'static str> {
+    if let Some(why) = poison(ids) {
         return Some(why);
     }
+    let Some(key) = ids.first().map(String::as_str) else { return None };
     let Some(dir) = folder() else { return None };
     let making = keys_in(&dir.join("compile-making.txt"));
     if !making.contains(key) {
@@ -94,12 +100,13 @@ fn note(path: PathBuf, key: &str) {
 }
 
 /// Called by the engine before a compile: `Some` for a pipeline that must not be compiled here.
-fn refuses(key: &str) -> Option<&'static str> {
+fn refuses(ids: &[String]) -> Option<&'static str> {
+    let Some(key) = ids.first().map(String::as_str) else { return None };
     // Asked once per pipeline per run: the second asking is the same answer, from the file read the first time.
     if !ASKED.get_or_init(|| Mutex::new(HashSet::new())).lock().unwrap_or_else(|e| e.into_inner()).insert(key.to_owned()) {
         return None;
     }
-    if let Some(why) = ask(key) {
+    if let Some(why) = ask(ids) {
         tracing::warn!(key, "a host pipeline is left out: {why}; the draw goes without it");
         return Some(why);
     }
@@ -141,24 +148,36 @@ pub fn install() {
 mod tests {
     use super::keys_in;
 
-    /// What the record says about a key: a compile that started and never came back is what the next start
-    /// reads, and something that came back is not.
+    /// What the record says about a key: a compile that started and never came back is the one the next start
+    /// leaves out, and a compile that came back is not — however the list spells it, and whatever else was
+    /// pasted into it.
     #[test]
     fn a_compile_that_never_came_back_is_the_one_left_out() {
         let dir = std::env::temp_dir().join(format!("vi-poison-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("compile-making.txt"), "aaaa\nbbbb\n").unwrap();
-        std::fs::write(dir.join("compile-made.txt"), "bbbb\n").unwrap();
+        // Three shapes a list may hold: a 16-hex shader, a 32-hex title pipeline key, a 64-hex container hash.
+        let short = "7b956e1f6d56609f";
+        let key = "60d0074ae0dad34b208aed9744357b73";
+        let long = "265b5a90a9b340ff20a269848f8ca78c2a7a961512a1da6debfdfe5a7b2d7f50";
+        std::fs::write(dir.join("compile-making.txt"), format!("{short}
+{key}
+")).unwrap();
+        std::fs::write(dir.join("compile-made.txt"), format!("{short}
+")).unwrap();
         let making = keys_in(&dir.join("compile-making.txt"));
         let made = keys_in(&dir.join("compile-made.txt"));
-        assert!(making.contains("aaaa") && !made.contains("aaaa"), "aaaa did not come back");
-        assert!(made.contains("bbbb"), "bbbb came back");
-        // And what the run before wrote is read as keys, with or without a reason after them.
-        std::fs::write(dir.join("warm-bad.txt"), "cccc the driver's compiler ended a child\n").unwrap();
-        assert_eq!(
-            keys_in(&dir.join("warm-bad.txt")).into_iter().collect::<Vec<_>>(),
-            vec!["cccc".to_owned()]
-        );
+        assert!(making.contains(short) && made.contains(short), "a compile that came back");
+        assert!(making.contains(key) && !made.contains(key), "a compile that did not");
+        // The farm's own list, as it is written (`<key> <why>`) and as a pasted one may be: upper case, quoted.
+        std::fs::write(dir.join("warm-bad.txt"), format!("{key} the driver's compiler ended a child
+\"{}\", {long}
+not-a-hash
+", long.to_ascii_uppercase())).unwrap();
+        let bad = keys_in(&dir.join("warm-bad.txt"));
+        assert!(bad.contains(key), "the key, by its first token");
+        assert!(bad.contains(long), "a pasted 64-hex hash, lower case, unquoted");
+        assert!(bad.contains(&long.to_ascii_uppercase().to_ascii_lowercase()));
+        assert_eq!(bad.len(), 2, "a word that is not a hash is not an identifier");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
